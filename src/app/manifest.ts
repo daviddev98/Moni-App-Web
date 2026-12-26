@@ -3,14 +3,14 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Moni — Finanzas Personales",
+    name: "Moni",
     short_name: "Moni",
     description:
       "Control personal de liquidez, tarjetas de crédito bimoneda (HNL/USD), hoja de posición, proyección de flujo de caja y registro por voz.",
     start_url: "/",
     scope: "/",
     display: "standalone",
-    orientation: "portrait",
+    orientation: "any",
     lang: "es-HN",
     background_color: "#0a0a0a",
     theme_color: "#0ea5e9",

@@ -7,16 +7,11 @@ import {
   AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
-  BookOpen,
   Calendar,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  CreditCard as CardIcon,
   Landmark,
-  Scale,
-  TrendingUp,
-  Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
 import { confirmPlannedAction } from "@/app/actions/moni-actions";
@@ -210,7 +205,7 @@ export function DashboardView({ data, accounts, cards }: DashboardViewProps) {
       {/* Page Header & Period Selector */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Dashboard financiero</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
             Período: <strong className="text-foreground">{data.period.label}</strong> · Tasa
             vigente:{" "}
@@ -222,27 +217,6 @@ export function DashboardView({ data, accounts, cards }: DashboardViewProps) {
             </Link>{" "}
             ({fmtDateShort(consolidation.exchangeRateDate)})
           </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="outline" size="sm" className="gap-1.5">
-            <Link href="/posicion">
-              <BookOpen className="h-4 w-4" />
-              Hoja de posición
-            </Link>
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            className="gap-1.5"
-            onClick={() => {
-              setPayTargetEvent(null);
-              setPayDialogOpen(true);
-            }}
-          >
-            <CardIcon className="h-4 w-4" />
-            Pagar tarjeta
-          </Button>
         </div>
       </div>
 
@@ -350,99 +324,6 @@ export function DashboardView({ data, accounts, cards }: DashboardViewProps) {
           </div>
         </CardContent>
       </Card>
-
-      {/* 7 KPI Cards */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {/* 1. Liquidez Total */}
-        <Card>
-          <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
-            <CardDescription className="text-xs font-medium uppercase tracking-wide">
-              Liquidez total
-            </CardDescription>
-            <Wallet className="h-4 w-4 text-primary" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold tabular-nums">
-              {fmtMoney(consolidation.totalLiquidityHnlCents, "HNL")}
-            </p>
-            <p className="text-xs text-muted-foreground mt-1">
-              {consolidation.accounts.filter((a) => a.includedInLiquidity).length} cuentas activas
-              {data.settings.includePointsInLiquidity ? " (incl. puntos)" : " (sin puntos)"}
-            </p>
-          </CardContent>
-        </Card>
-
-        {/* 2. Deuda total tarjetas */}
-        <Card>
-          <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
-            <CardDescription className="text-xs font-medium uppercase tracking-wide">
-              Deuda total tarjetas
-            </CardDescription>
-            <CardIcon className="h-4 w-4 text-destructive" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold tabular-nums text-destructive">
-              {fmtMoney(consolidation.totalCardDebtConsolidatedHnlCents, "HNL")}
-            </p>
-            <p className="text-xs text-muted-foreground mt-1 tabular-nums">
-              {fmtMoney(consolidation.totalCardDebtHnlPartCents, "HNL")} +{" "}
-              <span className="font-medium text-foreground">
-                {fmtMoney(consolidation.totalCardDebtUsdCents, "USD")}
-              </span>
-            </p>
-          </CardContent>
-        </Card>
-
-        {/* 3. Posición neta actual */}
-        <Card>
-          <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
-            <CardDescription className="text-xs font-medium uppercase tracking-wide">
-              Posición neta actual
-            </CardDescription>
-            <Scale className="h-4 w-4 text-primary" />
-          </CardHeader>
-          <CardContent>
-            <p
-              className={cn(
-                "text-2xl font-bold tabular-nums",
-                consolidation.netPositionHnlCents < 0
-                  ? "text-destructive"
-                  : "text-emerald-600 dark:text-emerald-400"
-              )}
-            >
-              {fmtMoney(consolidation.netPositionHnlCents, "HNL")}
-            </p>
-            <p className="text-xs text-muted-foreground mt-1">Liquidez − Deuda consolidada</p>
-          </CardContent>
-        </Card>
-
-        {/* 4. Posición neta proyectada */}
-        <Card className="border-primary/30 bg-accent/20">
-          <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
-            <CardDescription className="text-xs font-medium uppercase tracking-wide">
-              Proyectado al {fmtDateShort(projection.targetDate)}
-            </CardDescription>
-            <TrendingUp className="h-4 w-4 text-primary" />
-          </CardHeader>
-          <CardContent>
-            <p
-              className={cn(
-                "text-2xl font-bold tabular-nums",
-                projection.projectedNetPositionHnlCents < 0
-                  ? "text-destructive"
-                  : "text-emerald-600 dark:text-emerald-400"
-              )}
-            >
-              {fmtMoney(projection.projectedNetPositionHnlCents, "HNL")}
-            </p>
-            <p className="text-xs text-muted-foreground mt-1">
-              {projection.everNegative
-                ? `Alerta: baja a ${fmtMoney(projection.lowestPoint.projectedNetPositionHnlCents, "HNL")} el ${fmtDateShort(projection.lowestPoint.date)}`
-                : "Se mantiene positiva en el horizonte"}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
 
       {/* Period Flow KPIs (3 columns) */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

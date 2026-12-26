@@ -23,7 +23,7 @@ const fontMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   applicationName: "Moni",
-  title: "Moni — Finanzas Personales y Flujo de Caja (Honduras)",
+  title: "Moni",
   description:
     "Control personal de liquidez, tarjetas de crédito bimoneda (HNL/USD), hoja de posición, proyección de flujo de caja y registro por voz.",
   appleWebApp: {

@@ -217,12 +217,6 @@ export function AppShell({
               </div>
               <span className="font-bold text-base tracking-tight">Moni</span>
             </Link>
-            <div className="hidden sm:flex items-center gap-2 text-xs text-muted-foreground">
-              <span className="rounded-full bg-secondary px-2.5 py-1 font-medium text-secondary-foreground tabular-nums">
-                USD 1 = L {fmtRate(effectiveRateScaled, 4)}
-              </span>
-              <span className="hidden xl:inline">· Hoy: {fmtDateShort(today)}</span>
-            </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -239,7 +233,6 @@ export function AppShell({
                 Alt+V
               </kbd>
             </Button>
-            <ThemeToggle compact />
           </div>
         </header>
 
