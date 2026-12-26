@@ -1,0 +1,144 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Paleta global de Moni: Blanco, Negro y Azul Celeste */
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 5%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 5%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 5%;
+    --primary: 199 89% 46%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 95%;
+    --secondary-foreground: 0 0% 8%;
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 38%;
+    --accent: 199 95% 94%;
+    --accent-foreground: 201 90% 24%;
+    --destructive: 0 74% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --positive: 156 72% 32%;
+    --positive-foreground: 0 0% 100%;
+    --warning: 36 92% 44%;
+    --warning-foreground: 0 0% 100%;
+    --border: 0 0% 88%;
+    --input: 0 0% 85%;
+    --ring: 199 89% 48%;
+    --radius: 0.75rem;
+    --chart-1: 168 72% 36%;
+    --chart-2: 12 78% 52%;
+    --chart-3: 221 76% 52%;
+    --chart-4: 38 92% 48%;
+    --chart-5: 271 65% 54%;
+  }
+
+  .dark {
+    --background: 0 0% 4%;
+    --foreground: 0 0% 98%;
+    --card: 0 0% 8%;
+    --card-foreground: 0 0% 98%;
+    --popover: 0 0% 8%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 198 93% 60%;
+    --primary-foreground: 0 0% 4%;
+    --secondary: 0 0% 14%;
+    --secondary-foreground: 0 0% 96%;
+    --muted: 0 0% 13%;
+    --muted-foreground: 0 0% 66%;
+    --accent: 199 60% 16%;
+    --accent-foreground: 198 93% 76%;
+    --destructive: 0 76% 62%;
+    --destructive-foreground: 0 0% 100%;
+    --positive: 156 68% 52%;
+    --positive-foreground: 0 0% 5%;
+    --warning: 38 95% 58%;
+    --warning-foreground: 0 0% 5%;
+    --border: 0 0% 19%;
+    --input: 0 0% 22%;
+    --ring: 198 93% 60%;
+    --chart-1: 166 70% 50%;
+    --chart-2: 12 82% 62%;
+    --chart-3: 217 85% 65%;
+    --chart-4: 42 94% 58%;
+    --chart-5: 271 75% 68%;
+  }
+
+  /* Los dashboards conservan su paleta original */
+  .dashboard-theme {
+    --background: 210 25% 98%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 168 76% 32%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 25% 94%;
+    --secondary-foreground: 222 47% 14%;
+    --muted: 210 22% 94%;
+    --muted-foreground: 215 16% 42%;
+    --accent: 168 45% 94%;
+    --accent-foreground: 168 76% 24%;
+    --border: 214 24% 88%;
+    --input: 214 24% 86%;
+    --ring: 168 76% 32%;
+  }
+
+  .dark .dashboard-theme {
+    --background: 222 36% 8%;
+    --foreground: 210 30% 96%;
+    --card: 222 30% 12%;
+    --card-foreground: 210 30% 96%;
+    --popover: 222 30% 12%;
+    --popover-foreground: 210 30% 96%;
+    --primary: 166 72% 44%;
+    --primary-foreground: 222 47% 9%;
+    --secondary: 220 25% 18%;
+    --secondary-foreground: 210 30% 94%;
+    --muted: 220 24% 17%;
+    --muted-foreground: 215 18% 68%;
+    --accent: 168 38% 18%;
+    --accent-foreground: 166 78% 72%;
+    --border: 220 22% 22%;
+    --input: 220 22% 24%;
+    --ring: 166 72% 44%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body {
+    @apply bg-background text-foreground antialiased;
+    overflow-x: clip;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  .print-container {
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+}

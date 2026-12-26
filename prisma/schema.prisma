@@ -1,0 +1,199 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Account {
+  id                  String         @id
+  name                String
+  type                String         // AHORRO | CORRIENTE | EFECTIVO | PUNTOS | OTRO
+  institution         String?
+  currency            String         // HNL | USD
+  initialBalanceCents Int
+  initialBalanceDate  String         // YYYY-MM-DD
+  includeInLiquidity  Boolean        @default(true)
+  color               String         @default("#0f766e")
+  archived            Boolean        @default(false)
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  aliases             AccountAlias[]
+  outgoingTxs         Transaction[]  @relation("TxSourceAccount")
+  incomingTxs         Transaction[]  @relation("TxDestAccount")
+  plannedOutgoing     PlannedMovement[] @relation("PlannedSourceAccount")
+  plannedIncoming     PlannedMovement[] @relation("PlannedDestAccount")
+}
+
+model AccountAlias {
+  id              String  @id @default(cuid())
+  accountId       String
+  alias           String
+  normalizedAlias String
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, normalizedAlias])
+}
+
+model CreditCard {
+  id                     String            @id
+  name                   String
+  bank                   String
+  description            String?
+  initialDebtHnlCents    Int               @default(0)
+  initialDebtUsdCents    Int               @default(0)
+  initialBalanceDate     String            // YYYY-MM-DD
+  statementDay           Int?              // 1..31
+  paymentDueDay          Int?              // 1..31
+  remindersEnabled       Boolean           @default(true)
+  reminderDaysBeforeJson String?           // JSON array of ints or null (uses global)
+  reminderForStatement   Boolean           @default(false)
+  reminderForPayment     Boolean           @default(true)
+  creditLimitHnlCents    Int?
+  creditLimitUsdCents    Int?
+  archived               Boolean           @default(false)
+  createdAt              DateTime          @default(now())
+  updatedAt              DateTime          @updatedAt
+
+  aliases                CreditCardAlias[]
+  sourceTxs              Transaction[]     @relation("TxSourceCard")
+  destTxs                Transaction[]     @relation("TxDestCard")
+  plannedSource          PlannedMovement[] @relation("PlannedSourceCard")
+  plannedDest            PlannedMovement[] @relation("PlannedDestCard")
+}
+
+model CreditCardAlias {
+  id              String @id @default(cuid())
+  cardId          String
+  alias           String
+  normalizedAlias String
+
+  card CreditCard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@unique([cardId, normalizedAlias])
+}
+
+model Category {
+  id        String            @id
+  name      String
+  kind      String            // GASTO | INGRESO
+  icon      String            @default("Tag")
+  color     String            @default("#64748b")
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  keywords     CategoryKeyword[]
+  transactions Transaction[]
+  planned      PlannedMovement[]
+}
+
+model CategoryKeyword {
+  id                String @id @default(cuid())
+  categoryId        String
+  keyword           String
+  normalizedKeyword String
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, normalizedKeyword])
+}
+
+model Transaction {
+  id                        String   @id
+  date                      String   // YYYY-MM-DD
+  type                      String   // GASTO | INGRESO | TRANSFERENCIA | PAGO_TARJETA | AJUSTE | RETIRO_EFECTIVO
+  amountCents               Int
+  currency                  String   // HNL | USD
+  sourceAccountId           String?
+  sourceCardId              String?
+  destinationAccountId      String?
+  destinationCardId         String?
+  destinationAmountCents    Int?
+  destinationCurrency       String?
+  sourceDebitedCents        Int?
+  sourceCurrency            String?
+  appliedExchangeRateScaled Int?
+  categoryId                String?
+  description               String
+  origin                    String   @default("MANUAL") // MANUAL | VOZ | PROYECTADO_CONFIRMADO
+  originalTranscript        String?
+  parserUsed                String?
+  confidence                Float?
+  status                    String   @default("ACTIVO") // ACTIVO | ANULADO
+  voidReason                String?
+  plannedMovementId         String?
+  adjustmentDirection       String?  // INCREASE | DECREASE
+  countAdjustmentInReports  Boolean  @default(false)
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+
+  sourceAccount      Account?    @relation("TxSourceAccount", fields: [sourceAccountId], references: [id])
+  sourceCard         CreditCard? @relation("TxSourceCard", fields: [sourceCardId], references: [id])
+  destinationAccount Account?    @relation("TxDestAccount", fields: [destinationAccountId], references: [id])
+  destinationCard    CreditCard? @relation("TxDestCard", fields: [destinationCardId], references: [id])
+  category           Category?   @relation(fields: [categoryId], references: [id])
+
+  @@index([date])
+  @@index([status, date])
+  @@index([type])
+}
+
+model PlannedMovement {
+  id                     String   @id
+  expectedDate           String   // YYYY-MM-DD
+  type                   String   // INGRESO | GASTO | PAGO_TARJETA | TRANSFERENCIA
+  amountCents            Int
+  currency               String   // HNL | USD
+  sourceAccountId        String?
+  sourceCardId           String?
+  destinationAccountId   String?
+  destinationCardId      String?
+  categoryId             String?
+  description            String
+  includeInAvailable     Boolean  @default(false)
+  recurrence             String   @default("NINGUNA") // NINGUNA | MENSUAL | QUINCENAL
+  status                 String   @default("PENDIENTE") // PENDIENTE | CONFIRMADO | CANCELADO
+  confirmedTransactionId String?  @unique
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  sourceAccount      Account?    @relation("PlannedSourceAccount", fields: [sourceAccountId], references: [id])
+  sourceCard         CreditCard? @relation("PlannedSourceCard", fields: [sourceCardId], references: [id])
+  destinationAccount Account?    @relation("PlannedDestAccount", fields: [destinationAccountId], references: [id])
+  destinationCard    CreditCard? @relation("PlannedDestCard", fields: [destinationCardId], references: [id])
+  category           Category?   @relation(fields: [categoryId], references: [id])
+
+  @@index([status, expectedDate])
+}
+
+model ExchangeRate {
+  id            String   @id
+  rateScaled    Int      // 24.7500 -> 247500
+  effectiveDate String   // YYYY-MM-DD
+  source        String   @default("MANUAL")
+  createdAt     DateTime @default(now())
+
+  @@index([effectiveDate])
+}
+
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLogEntry {
+  id           String @id
+  sequence     Int    @unique
+  type         String
+  entityType   String
+  entityId     String
+  payloadJson  String
+  previousHash String
+  hash         String
+  createdAt    String
+}
