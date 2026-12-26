@@ -40,7 +40,8 @@ import type { ExchangeRateRecord } from "@/domain/shared/exchange-rate";
 import type { Currency } from "@/domain/shared/money";
 import { DeterministicSpanishVoiceParser } from "../voice/deterministic-spanish-voice-parser";
 import { LlmVoiceParserAdapter } from "../voice/llm-voice-parser-adapter";
-import { prisma as defaultPrisma } from "./prisma";
+import { createSeededInMemoryMoniDeps } from "./in-memory-repositories";
+import { getPrismaClient } from "./prisma";
 
 type AccountRow = Prisma.AccountGetPayload<{ include: { aliases: true } }>;
 type CardRow = Prisma.CreditCardGetPayload<{ include: { aliases: true } }>;
@@ -195,7 +196,7 @@ function mapAudit(row: AuditRow): AuditLogEntry {
   };
 }
 
-export function createPrismaMoniDeps(client: PrismaClient = defaultPrisma): MoniAppDeps {
+export function createPrismaMoniDeps(client: PrismaClient = getPrismaClient()): MoniAppDeps {
   const accounts: AccountRepository = {
     async list(opts) {
       const rows = await client.account.findMany({
@@ -699,11 +700,22 @@ export function createPrismaMoniDeps(client: PrismaClient = defaultPrisma): Moni
   };
 }
 
-let cachedDeps: MoniAppDeps | null = null;
+const globalForMoni = globalThis as unknown as {
+  moniDeps: MoniAppDeps | undefined;
+};
+
+export function shouldUseInMemoryDemoMode(): boolean {
+  const isVercel = process.env.VERCEL === "1" || process.env.VERCEL === "true";
+  const forceDemo = process.env.MONI_DEMO_IN_MEMORY === "true";
+  const dbUrl = process.env.DATABASE_URL?.trim() ?? "";
+  return isVercel || forceDemo || !dbUrl.startsWith("file:");
+}
 
 export function getMoniDeps(): MoniAppDeps {
-  if (!cachedDeps) {
-    cachedDeps = createPrismaMoniDeps(defaultPrisma);
+  if (!globalForMoni.moniDeps) {
+    globalForMoni.moniDeps = shouldUseInMemoryDemoMode()
+      ? createSeededInMemoryMoniDeps()
+      : createPrismaMoniDeps(getPrismaClient());
   }
-  return cachedDeps;
+  return globalForMoni.moniDeps;
 }

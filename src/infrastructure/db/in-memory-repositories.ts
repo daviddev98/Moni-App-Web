@@ -1,6 +1,6 @@
 import type { AuditLogEntry, AuditLogFilter, AuditLogRepository } from "@/application/ports/audit-log";
-import { FixedClock, type Clock } from "@/application/ports/clock";
-import { SequentialIdGenerator, type IdGenerator } from "@/application/ports/id-generator";
+import { FixedClock, SystemHondurasClock, type Clock } from "@/application/ports/clock";
+import { CryptoIdGenerator, SequentialIdGenerator, type IdGenerator } from "@/application/ports/id-generator";
 import {
   DEFAULT_APP_SETTINGS,
   type AccountRepository,
@@ -24,6 +24,7 @@ import type { CalendarDate } from "@/domain/shared/dates";
 import type { ExchangeRateRecord } from "@/domain/shared/exchange-rate";
 import { DeterministicSpanishVoiceParser } from "@/infrastructure/voice/deterministic-spanish-voice-parser";
 import { LlmVoiceParserAdapter } from "@/infrastructure/voice/llm-voice-parser-adapter";
+import { buildHondurasDemoSeedData } from "./demo-seed-data";
 
 export class InMemoryAuditLogRepository implements AuditLogRepository {
   entries: AuditLogEntry[] = [];
@@ -215,4 +216,30 @@ export function createInMemoryMoniDeps(options?: {
     voiceParser: new DeterministicSpanishVoiceParser(),
     llmVoiceParser: options?.llmVoiceParser ?? new LlmVoiceParserAdapter(),
   };
+}
+
+/**
+ * Creates an in-memory MoniAppDeps instance pre-populated with the realistic Honduras demo dataset.
+ * Used automatically on serverless environments (like Vercel) where a writable SQLite filesystem
+ * is unavailable, allowing zero-config demos while local development continues using SQLite.
+ */
+export function createSeededInMemoryMoniDeps(options?: {
+  clock?: Clock;
+  ids?: IdGenerator;
+}): MoniAppDeps {
+  const clock = options?.clock ?? new SystemHondurasClock();
+  const ids = options?.ids ?? new CryptoIdGenerator();
+  const deps = createInMemoryMoniDeps({ clock, ids });
+  const seed = buildHondurasDemoSeedData(clock.today());
+
+  void deps.settings.saveSettings(seed.settings);
+  for (const r of seed.exchangeRates) void deps.exchangeRates.save(r);
+  for (const a of seed.accounts) void deps.accounts.save(a);
+  for (const c of seed.cards) void deps.cards.save(c);
+  for (const cat of seed.categories) void deps.categories.save(cat);
+  for (const tx of seed.transactions) void deps.transactions.save(tx);
+  for (const pm of seed.planned) void deps.planned.save(pm);
+  for (const aud of seed.auditEntries) deps.auditStore.entries.push(aud);
+
+  return deps;
 }
