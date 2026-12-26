@@ -239,10 +239,6 @@ export function SettingsView({
           <Settings className="h-6 w-6 text-primary" />
           Categorías y configuración
         </h1>
-        <p className="text-sm text-muted-foreground mt-0.5">
-          Personaliza apariencia, tasa de cambio USD→HNL, recordatorios de tarjetas y palabras
-          clave del parser de voz
-        </p>
       </div>
 
       <Tabs defaultValue="general" className="space-y-4">
@@ -273,10 +269,6 @@ export function SettingsView({
                 <Palette className="h-5 w-5 text-primary" />
                 Apariencia
               </CardTitle>
-              <CardDescription>
-                Elige modo claro, oscuro o seguir automáticamente tu sistema operativo. Se guarda en
-                este navegador.
-              </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -329,12 +321,8 @@ export function SettingsView({
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Sliders className="h-5 w-5 text-primary" />
-                Parámetros de liquidez y parser de voz
+                Parámetros generales
               </CardTitle>
-              <CardDescription>
-                Ajusta la moneda por defecto, la inclusión de puntos bancarios y los umbrales del
-                parser determinístico.
-              </CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={saveAppSettings} className="space-y-4">
@@ -356,14 +344,9 @@ export function SettingsView({
                   </div>
 
                   <div className="flex items-center justify-between rounded-xl border border-border p-3.5">
-                    <div>
-                      <Label htmlFor="set-pts" className="text-sm font-medium cursor-pointer">
-                        Incluir puntos en liquidez
-                      </Label>
-                      <p className="text-xs text-muted-foreground">
-                        Suma cuentas tipo PUNTOS (ej. Puntos BAC) al total disponible
-                      </p>
-                    </div>
+                    <Label htmlFor="set-pts" className="text-sm font-medium cursor-pointer">
+                      Incluir puntos en liquidez
+                    </Label>
                     <Switch
                       id="set-pts"
                       checked={includePoints}
@@ -423,9 +406,9 @@ export function SettingsView({
         <TabsContent value="fx" className="space-y-5">
           <Card>
             <CardHeader>
-              <CardTitle>Registrar nueva tasa de cambio USD → HNL</CardTitle>
+              <CardTitle>Tasa de cambio USD → HNL</CardTitle>
               <CardDescription>
-                Se guarda como entero escalado con 4 decimales (sin punto flotante). Referencia:{" "}
+                Referencia:{" "}
                 <a
                   href="https://www.bch.hn/"
                   target="_blank"
@@ -434,7 +417,6 @@ export function SettingsView({
                 >
                   Banco Central de Honduras (bch.hn)
                 </a>
-                .
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -508,23 +490,14 @@ export function SettingsView({
         <TabsContent value="reminders">
           <Card>
             <CardHeader>
-              <CardTitle>Recordatorios globales de tarjetas de crédito</CardTitle>
-              <CardDescription>
-                Las tarjetas sin días personalizados heredan esta configuración. Los avisos son
-                exclusivamente dentro de la app (widget, badges y toast diario).
-              </CardDescription>
+              <CardTitle>Recordatorios de tarjetas</CardTitle>
             </CardHeader>
             <CardContent>
               <form onSubmit={saveGlobalReminders} className="space-y-4 max-w-lg">
                 <div className="flex items-center justify-between rounded-xl border border-border p-3.5">
-                  <div>
-                    <Label htmlFor="g-rem-on" className="text-sm font-medium cursor-pointer">
-                      Activar recordatorios in-app
-                    </Label>
-                    <p className="text-xs text-muted-foreground">
-                      Si lo apagas aquí, ninguna tarjeta generará alertas ni toasts
-                    </p>
-                  </div>
+                  <Label htmlFor="g-rem-on" className="text-sm font-medium cursor-pointer">
+                    Activar recordatorios
+                  </Label>
                   <Switch
                     id="g-rem-on"
                     checked={remEnabled}
@@ -563,11 +536,7 @@ export function SettingsView({
 
         {/* Tab 4: Categories & Voice Keywords */}
         <TabsContent value="categories" className="space-y-4">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">
-              Edita las palabras clave para que el dictado por voz clasifique tus movimientos
-              automáticamente.
-            </p>
+          <div className="flex items-center justify-end">
             <Button size="sm" onClick={openNewCategory} className="gap-1.5">
               <Plus className="h-4 w-4" />
               Nueva categoría

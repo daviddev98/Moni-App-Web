@@ -64,7 +64,6 @@ export function DashboardCharts({
   cardDebtEvolution,
   cards,
   projection,
-  granularity,
 }: DashboardChartsProps) {
   const cashFlowConfig: ChartConfig = {
     income: { label: "Ingresos", color: "hsl(var(--chart-1))" },
@@ -132,10 +131,6 @@ export function DashboardCharts({
       <Card>
         <CardHeader className="pb-2">
           <CardTitle>Ingresos vs Gastos</CardTitle>
-          <CardDescription>
-            Consolidado en HNL · agrupado por {granularity === "DAY" ? "día" : "mes"} (sin pagos de
-            tarjeta ni transferencias)
-          </CardDescription>
         </CardHeader>
         <CardContent>
           <ChartContainer config={cashFlowConfig} className="h-[260px]">
@@ -177,7 +172,6 @@ export function DashboardCharts({
       <Card>
         <CardHeader className="pb-2">
           <CardTitle>Gastos por categoría</CardTitle>
-          <CardDescription>Distribución porcentual de gastos reales del período</CardDescription>
         </CardHeader>
         <CardContent>
           {expensesByCategory.length === 0 ? (
@@ -239,9 +233,6 @@ export function DashboardCharts({
       <Card>
         <CardHeader className="pb-2">
           <CardTitle>Evolución de deuda de tarjetas</CardTitle>
-          <CardDescription>
-            Total consolidado (HNL + USD convertido) y detalle por tarjeta en el período
-          </CardDescription>
         </CardHeader>
         <CardContent>
           <ChartContainer config={debtConfig} className="h-[260px]">

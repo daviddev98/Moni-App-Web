@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { BookOpen, Calendar, Printer } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
@@ -90,10 +90,7 @@ export function PositionSheetView({ sheet, includePoints }: PositionSheetViewPro
         {/* LEFT: DISPONIBLE */}
         <Card className="flex flex-col">
           <CardHeader className="pb-3 border-b border-border/60 bg-primary/10">
-            <CardTitle className="text-primary">
-              Disponible (Activos e ingresos incluidos)
-            </CardTitle>
-            <CardDescription>Cuentas líquidas, efectivo, puntos e ingresos esperados incluidos</CardDescription>
+            <CardTitle className="text-primary">Disponible</CardTitle>
           </CardHeader>
           <CardContent className="flex-1 p-5 space-y-4">
             <div className="space-y-2.5">
@@ -163,10 +160,7 @@ export function PositionSheetView({ sheet, includePoints }: PositionSheetViewPro
         {/* RIGHT: TARJETAS BIMONEDA */}
         <Card className="flex flex-col">
           <CardHeader className="pb-3 border-b border-border/60 bg-destructive/5">
-            <CardTitle className="text-destructive">Tarjetas de crédito (Bimoneda L y $)</CardTitle>
-            <CardDescription>
-              Saldos separados por moneda · dólares convertidos a L {fmtRate(sheet.exchangeRateScaled, 4)}
-            </CardDescription>
+            <CardTitle className="text-destructive">Tarjetas de crédito</CardTitle>
           </CardHeader>
           <CardContent className="flex-1 p-5 space-y-4">
             <div className="grid grid-cols-12 gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground pb-1 border-b border-border">
@@ -249,7 +243,7 @@ export function PositionSheetView({ sheet, includePoints }: PositionSheetViewPro
         <CardContent className="p-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Posición neta = Total disponible − Deuda total consolidada
+              Posición neta
             </p>
             <p className="text-sm text-muted-foreground mt-0.5 tabular-nums">
               {fmtMoney(sheet.totalAvailableHnlCents, "HNL")} −{" "}
@@ -273,13 +267,7 @@ export function PositionSheetView({ sheet, includePoints }: PositionSheetViewPro
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <CardTitle>Proyección al {fmtDateShort(sheet.targetDate)}</CardTitle>
-              <CardDescription>
-                Movimientos futuros con fecha hasta el {fmtDate(sheet.targetDate)} (excluyendo los
-                ya incluidos arriba)
-              </CardDescription>
-            </div>
+            <CardTitle>Proyección al {fmtDateShort(sheet.targetDate)}</CardTitle>
             <Badge variant="outline" className="gap-1">
               <Calendar className="h-3.5 w-3.5" />
               Proyectado al {fmtDateShort(sheet.targetDate)}

@@ -16,7 +16,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -245,11 +244,8 @@ export function CardsView({
         <div>
           <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
             <CardIcon className="h-6 w-6 text-primary" />
-            Tarjetas de crédito bimoneda
+            Tarjetas de crédito
           </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Deuda independiente en Lempiras (L) y Dólares ($), fechas de corte, pago y recordatorios
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -435,12 +431,8 @@ export function CardsView({
         <DialogContent className="sm:max-w-lg max-h-[92vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editing ? `Editar tarjeta ${editing.name}` : "Nueva tarjeta bimoneda"}
+              {editing ? `Editar tarjeta ${editing.name}` : "Nueva tarjeta"}
             </DialogTitle>
-            <DialogDescription>
-              Configura saldos iniciales separados en L y $, descripción, fechas de corte/pago y
-              recordatorios.
-            </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -576,14 +568,9 @@ export function CardsView({
             {/* Reminders Config */}
             <div className="space-y-3 rounded-xl border border-border p-3.5">
               <div className="flex items-center justify-between">
-                <div>
-                  <Label htmlFor="cc-rem-on" className="text-sm font-medium">
-                    Recordatorios in-app activados
-                  </Label>
-                  <p className="text-xs text-muted-foreground">
-                    Si está desactivado, verás las fechas pero sin alertas ni toasts.
-                  </p>
-                </div>
+                <Label htmlFor="cc-rem-on" className="text-sm font-medium">
+                  Recordatorios activados
+                </Label>
                 <Switch
                   id="cc-rem-on"
                   checked={remindersEnabled}

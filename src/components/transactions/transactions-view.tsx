@@ -387,8 +387,7 @@ export function TransactionsView({
             Movimientos
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            {filtered.length} registros · los movimientos no se borran, se anulan o corrigen con
-            trazabilidad
+            {filtered.length} registros
           </p>
         </div>
 

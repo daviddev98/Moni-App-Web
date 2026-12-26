@@ -69,11 +69,8 @@ export function AuditView({ entries, initialVerification }: AuditViewProps) {
         <div>
           <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
             <ShieldCheck className="h-6 w-6 text-primary" />
-            Bitácora inmutable de auditoría
+            Bitácora
           </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Registro append-only con hash SHA-256 encadenado (sin acciones de edición ni borrado)
-          </p>
         </div>
 
         <Button onClick={handleVerify} disabled={verifying} className="gap-2">
@@ -93,11 +90,9 @@ export function AuditView({ entries, initialVerification }: AuditViewProps) {
             ? `Cadena íntegra (${verification.checkedCount} entradas verificadas)`
             : `Alteración detectada en secuencia #${verification.brokenAtSequence}`}
         </AlertTitle>
-        <AlertDescription>
-          {verification.valid
-            ? "Todos los hashes SHA-256 coinciden con su contenido y con el enlace a la entrada previa."
-            : verification.reason}
-        </AlertDescription>
+        {!verification.valid && (
+          <AlertDescription>{verification.reason}</AlertDescription>
+        )}
       </Alert>
 
       {/* Filters */}

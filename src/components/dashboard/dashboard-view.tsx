@@ -383,7 +383,6 @@ export function DashboardView({ data, accounts, cards }: DashboardViewProps) {
             >
               {fmtMoney(aggregations.totals.netCashFlowHnlCents, "HNL", { showSign: true })}
             </p>
-            <p className="text-[11px] text-muted-foreground mt-1">Ingresos − Gastos reales</p>
           </CardContent>
         </Card>
       </div>
@@ -402,13 +401,8 @@ export function DashboardView({ data, accounts, cards }: DashboardViewProps) {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Widget: Próximos pagos y cortes de tarjetas */}
         <Card>
-          <CardHeader className="flex flex-row items-start justify-between gap-2 pb-3">
-            <div>
-              <CardTitle>Próximos pagos y cortes de tarjetas</CardTitle>
-              <CardDescription>
-                Ordenados por fecha · tarjetas con saldo 0 no se marcan como vencidas
-              </CardDescription>
-            </div>
+          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
+            <CardTitle>Próximos pagos y cortes</CardTitle>
             <Button asChild variant="ghost" size="sm">
               <Link href="/tarjetas">Ver todas</Link>
             </Button>
@@ -470,13 +464,8 @@ export function DashboardView({ data, accounts, cards }: DashboardViewProps) {
 
         {/* Widget: Próximos proyectados y vencidos sin confirmar */}
         <Card>
-          <CardHeader className="flex flex-row items-start justify-between gap-2 pb-3">
-            <div>
-              <CardTitle>Movimientos proyectados</CardTitle>
-              <CardDescription>
-                Confirma ingresos o gastos programados para pasarlos a tus movimientos reales
-              </CardDescription>
-            </div>
+          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
+            <CardTitle>Movimientos proyectados</CardTitle>
             <Button asChild variant="ghost" size="sm">
               <Link href="/proyeccion">Gestionar</Link>
             </Button>
@@ -603,9 +592,7 @@ export function DashboardView({ data, accounts, cards }: DashboardViewProps) {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Confirmar movimiento proyectado</DialogTitle>
-            <DialogDescription>
-              {confirmingPlanned?.description} · se convertirá en un movimiento real una sola vez.
-            </DialogDescription>
+            <DialogDescription>{confirmingPlanned?.description}</DialogDescription>
           </DialogHeader>
           <form onSubmit={submitConfirmPlanned} className="space-y-4">
             <div className="grid grid-cols-2 gap-3">

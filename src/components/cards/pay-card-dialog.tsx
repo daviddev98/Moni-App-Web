@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowRightLeft, CreditCard as CardIcon, Info } from "lucide-react";
+import { ArrowRightLeft, CreditCard as CardIcon } from "lucide-react";
 import { toast } from "sonner";
 import { createCardPaymentAction } from "@/app/actions/moni-actions";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -174,19 +173,7 @@ export function PayCardDialog({
             <CardIcon className="h-5 w-5 text-primary" />
             Pagar tarjeta de crédito
           </DialogTitle>
-          <DialogDescription>
-            Baja el saldo de tu cuenta origen y reduce la deuda de la tarjeta en la moneda elegida.
-          </DialogDescription>
         </DialogHeader>
-
-        <Alert>
-          <Info className="h-4 w-4 text-primary" />
-          <AlertDescription className="text-xs">
-            <strong>Sin doble conteo:</strong> este movimiento baja tu cuenta líquida y baja tu
-            deuda de tarjeta; <strong>no cuenta como gasto del período</strong> porque las compras
-            ya se registraron al usar la tarjeta.
-          </AlertDescription>
-        </Alert>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

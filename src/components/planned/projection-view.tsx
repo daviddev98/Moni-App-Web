@@ -244,11 +244,8 @@ export function ProjectionView({
         <div>
           <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
             <TrendingUp className="h-6 w-6 text-primary" />
-            Proyección de flujo de caja
+            Proyección
           </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Proyecta tu posición neta día a día y confirma ingresos o gastos al concretarse
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -397,9 +394,6 @@ export function ProjectionView({
       <Card>
         <CardHeader className="pb-2">
           <CardTitle>Línea de proyección acumulada</CardTitle>
-          <CardDescription>
-            Evolución diaria de tu posición neta desde hoy hasta {fmtDate(projection.targetDate)}
-          </CardDescription>
         </CardHeader>
         <CardContent>
           <ChartContainer config={chartConfig} className="h-[260px]">
@@ -443,7 +437,6 @@ export function ProjectionView({
         <Card>
           <CardHeader>
             <CardTitle>Proyectados pendientes ({futureList.length})</CardTitle>
-            <CardDescription>Incluye recurrentes mensuales y quincenales</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2.5">
             {futureList.length === 0 ? (
@@ -518,9 +511,6 @@ export function ProjectionView({
         <Card>
           <CardHeader>
             <CardTitle>Eventos en el horizonte ({projection.projectedFutureItems.length})</CardTitle>
-            <CardDescription>
-              Incluye ocurrencias expandidas por recurrencia hasta {fmtDate(projection.targetDate)}
-            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
             {projection.projectedFutureItems.map((item) => (
@@ -577,9 +567,6 @@ export function ProjectionView({
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Nuevo movimiento proyectado</DialogTitle>
-            <DialogDescription>
-              No altera tus ingresos ni gastos reales hasta que lo confirmes.
-            </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreatePlanned} className="space-y-4">
             <div className="grid grid-cols-2 gap-3">

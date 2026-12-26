@@ -14,7 +14,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -194,11 +193,8 @@ export function AccountsView({
         <div>
           <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
             <Wallet className="h-6 w-6 text-primary" />
-            Cuentas líquidas
+            Cuentas
           </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Ahorros, efectivo y puntos bancarios con alias para el registro por voz
-          </p>
         </div>
 
         <div className="flex items-center gap-3">
@@ -319,10 +315,7 @@ export function AccountsView({
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{editing ? "Editar cuenta" : "Nueva cuenta líquida"}</DialogTitle>
-            <DialogDescription>
-              Define el saldo inicial, la moneda y los alias que Moni reconocerá por voz.
-            </DialogDescription>
+            <DialogTitle>{editing ? "Editar cuenta" : "Nueva cuenta"}</DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-4">
