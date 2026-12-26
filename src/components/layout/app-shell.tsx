@@ -18,6 +18,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { CardReminderNotifier } from "@/components/cards/card-reminder-notifier";
+import { PwaInstallButton } from "@/components/pwa/pwa-register";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -225,6 +226,7 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <PwaInstallButton className="gap-1.5 rounded-xl" />
             <Button
               type="button"
               onClick={() => setVoiceOpen(true)}
@@ -341,6 +343,10 @@ export function AppShell({
                   <p className="text-xs text-muted-foreground">Claro, oscuro o seguir el sistema</p>
                 </div>
                 <ThemeToggle />
+              </div>
+
+              <div className="mt-3 flex justify-end">
+                <PwaInstallButton className="w-full justify-center gap-2 rounded-xl min-h-11" />
               </div>
             </SheetContent>
           </Sheet>

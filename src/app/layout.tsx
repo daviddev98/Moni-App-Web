@@ -3,6 +3,7 @@ import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { obtenerRecordatoriosTarjetas } from "@/application/use-cases/card-use-cases";
 import { obtenerTasaVigente } from "@/application/use-cases/settings-use-cases";
 import { AppShell } from "@/components/layout/app-shell";
+import { PwaRegister } from "@/components/pwa/pwa-register";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { getMoniDeps } from "@/infrastructure/db/prisma-repositories";
@@ -21,15 +22,32 @@ const fontMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  applicationName: "Moni",
   title: "Moni — Finanzas Personales y Flujo de Caja (Honduras)",
   description:
     "Control personal de liquidez, tarjetas de crédito bimoneda (HNL/USD), hoja de posición, proyección de flujo de caja y registro por voz.",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Moni",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+  ],
 };
 
 export const dynamic = "force-dynamic";
@@ -61,6 +79,7 @@ export default async function RootLayout({
     >
       <body className="font-sans min-h-screen">
         <ThemeProvider>
+          <PwaRegister />
           <AppShell
             today={today}
             effectiveRateScaled={effectiveRateScaled}
