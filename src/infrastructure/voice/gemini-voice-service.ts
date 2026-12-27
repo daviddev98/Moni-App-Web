@@ -312,6 +312,105 @@ function sanitizeParsedResult(
   return { draft, agentMessage };
 }
 
+const RETRYABLE_HTTP_STATUSES = new Set([429, 500, 502, 503, 504]);
+const MODEL_UNAVAILABLE_STATUSES = new Set([400, 404]);
+const FALLBACK_GEMINI_MODELS = [
+  "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-2.0-flash",
+] as const;
+
+function delayMs(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function buildModelCascade(primaryModel: string): string[] {
+  const seen = new Set<string>();
+  const list: string[] = [];
+  for (const m of [primaryModel, ...FALLBACK_GEMINI_MODELS]) {
+    const trimmed = m.trim();
+    if (trimmed && !seen.has(trimmed)) {
+      seen.add(trimmed);
+      list.push(trimmed);
+    }
+  }
+  return list;
+}
+
+async function callGeminiWithRetryAndFallback(params: {
+  readonly apiKey: string;
+  readonly primaryModel: string;
+  readonly body: Record<string, unknown>;
+  readonly fetchImpl?: FetchLike;
+  readonly retryDelaysMs?: readonly number[];
+}): Promise<GeminiGenerateContentResponse> {
+  const doFetch = params.fetchImpl ?? fetch;
+  const models = buildModelCascade(params.primaryModel);
+  const delays = params.retryDelaysMs ?? [300, 650];
+  const serializedBody = JSON.stringify(params.body);
+
+  let lastError: Error = new Error("Gemini no disponible temporalmente.");
+
+  for (const model of models) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+
+    for (let attempt = 0; attempt <= delays.length; attempt += 1) {
+      try {
+        const response = await doFetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": params.apiKey,
+          },
+          body: serializedBody,
+        });
+
+        if (response.ok) {
+          return (await response.json()) as GeminiGenerateContentResponse;
+        }
+
+        const errBody = await response.text().catch(() => "");
+        lastError = new Error(`Gemini HTTP ${response.status}: ${errBody.slice(0, 160)}`);
+
+        // Auth error: do not retry other models
+        if (response.status === 401 || response.status === 403) {
+          throw lastError;
+        }
+
+        // Model not found / unsupported: move immediately to next fallback model
+        if (MODEL_UNAVAILABLE_STATUSES.has(response.status)) {
+          break;
+        }
+
+        // Transient overload (503/429/5xx): retry with short backoff, then fall back to next model
+        if (RETRYABLE_HTTP_STATUSES.has(response.status)) {
+          const wait = delays[attempt];
+          if (wait !== undefined) {
+            await delayMs(wait);
+            continue;
+          }
+          break;
+        }
+
+        break;
+      } catch (err) {
+        if (err instanceof Error && /Gemini HTTP (401|403)/.test(err.message)) {
+          throw err;
+        }
+        lastError = err instanceof Error ? err : new Error("Error de red con Gemini");
+        const wait = delays[attempt];
+        if (wait !== undefined) {
+          await delayMs(wait);
+          continue;
+        }
+        break;
+      }
+    }
+  }
+
+  throw lastError;
+}
+
 export interface GeminiDictateInput {
   readonly audioBase64?: string;
   readonly audioMimeType?: string;
@@ -398,31 +497,20 @@ Devuelve ÚNICAMENTE un JSON válido con esta estructura exacta:
     });
   }
 
-  const doFetch = input.fetchImpl ?? fetch;
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`;
-
-  const response = await doFetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": cfg.apiKey,
-    },
-    body: JSON.stringify({
+  const payload = await callGeminiWithRetryAndFallback({
+    apiKey: cfg.apiKey,
+    primaryModel: cfg.model,
+    fetchImpl: input.fetchImpl,
+    body: {
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents: [{ role: "user", parts }],
       generationConfig: {
         responseMimeType: "application/json",
         temperature: 0.1,
       },
-    }),
+    },
   });
 
-  if (!response.ok) {
-    const errBody = await response.text().catch(() => "");
-    throw new Error(`Gemini error HTTP ${response.status}: ${errBody.slice(0, 200)}`);
-  }
-
-  const payload = (await response.json()) as GeminiGenerateContentResponse;
   const rawText = payload.candidates?.[0]?.content?.parts?.find((p) => typeof p.text === "string")?.text;
   if (!rawText) {
     throw new Error("Gemini no devolvió texto JSON.");
@@ -637,31 +725,20 @@ Devuelve ÚNICAMENTE un JSON válido:
     });
   }
 
-  const doFetch = input.fetchImpl ?? fetch;
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`;
-
-  const response = await doFetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": cfg.apiKey,
-    },
-    body: JSON.stringify({
+  const payload = await callGeminiWithRetryAndFallback({
+    apiKey: cfg.apiKey,
+    primaryModel: cfg.model,
+    fetchImpl: input.fetchImpl,
+    body: {
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents: [{ role: "user", parts }],
       generationConfig: {
         responseMimeType: "application/json",
         temperature: 0.1,
       },
-    }),
+    },
   });
 
-  if (!response.ok) {
-    const errBody = await response.text().catch(() => "");
-    throw new Error(`Gemini follow-up error HTTP ${response.status}: ${errBody.slice(0, 200)}`);
-  }
-
-  const payload = (await response.json()) as GeminiGenerateContentResponse;
   const rawText = payload.candidates?.[0]?.content?.parts?.find((p) => typeof p.text === "string")?.text;
   if (!rawText) {
     throw new Error("Gemini no devolvió respuesta de seguimiento.");

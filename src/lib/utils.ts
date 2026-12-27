@@ -8,7 +8,6 @@ import {
 import { formatExchangeRate } from "@/domain/shared/exchange-rate";
 import {
   centsToEditableDecimal,
-  formatCents,
   type Currency,
 } from "@/domain/shared/money";
 
@@ -21,7 +20,15 @@ export function fmtMoney(
   currency: Currency = "HNL",
   options?: { showSign?: boolean }
 ): string {
-  return formatCents(cents, currency, options);
+  const isNegative = cents < 0;
+  const abs = Math.abs(cents);
+  const whole = Math.floor(abs / 100);
+  const frac = abs % 100;
+  const wholeFormatted = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const fracFormatted = frac.toString().padStart(2, "0");
+  const symbol = currency === "HNL" ? "L." : "$";
+  const sign = isNegative ? "-" : options?.showSign && cents > 0 ? "+" : "";
+  return `${sign}${symbol}${wholeFormatted}.${fracFormatted}`;
 }
 
 export function fmtDate(date: CalendarDate | null | undefined): string {

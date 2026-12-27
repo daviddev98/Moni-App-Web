@@ -424,10 +424,18 @@ export async function corregirMovimiento(
   deps: MoniAppDeps,
   transactionId: string,
   patch: {
+    readonly type?: Transaction["type"];
     readonly date?: CalendarDate;
     readonly amountCents?: number;
+    readonly currency?: Currency;
+    readonly sourceAccountId?: string | null;
+    readonly sourceCardId?: string | null;
+    readonly destinationAccountId?: string | null;
+    readonly destinationCardId?: string | null;
     readonly categoryId?: string | null;
+    readonly adjustmentDirection?: AdjustmentDirection | null;
     readonly description?: string;
+    readonly receiptImage?: string | null;
     readonly reason: string;
   }
 ): Promise<Result<Transaction, DomainError[]>> {
@@ -442,35 +450,55 @@ export async function corregirMovimiento(
       createDomainError("ALREADY_VOIDED", "No se puede corregir un movimiento anulado."),
     ]);
   }
-  if (!patch.reason.trim()) {
-    return errList([
-      createDomainError("VOID_REASON_REQUIRED", "Indica el motivo de la corrección.", "reason"),
-    ]);
-  }
+  const trimmedReason = patch.reason.trim() || "Corrección manual";
+
+  const nextType = patch.type ?? existing.type;
+  const nextCurrency = patch.currency ?? existing.currency;
+  const nextSrcAcc =
+    patch.sourceAccountId !== undefined ? patch.sourceAccountId : existing.sourceAccountId;
+  const nextSrcCard =
+    patch.sourceCardId !== undefined ? patch.sourceCardId : existing.sourceCardId;
+  const nextDstAcc =
+    patch.destinationAccountId !== undefined
+      ? patch.destinationAccountId
+      : existing.destinationAccountId;
+  const nextDstCard =
+    patch.destinationCardId !== undefined ? patch.destinationCardId : existing.destinationCardId;
+  const nextCat =
+    nextType === "GASTO" || nextType === "INGRESO"
+      ? patch.categoryId !== undefined
+        ? patch.categoryId
+        : existing.categoryId
+      : null;
 
   const revalidated = validateTransactionInput({
     id: existing.id,
     date: patch.date ?? existing.date,
-    type: existing.type,
+    type: nextType,
     amountCents: patch.amountCents ?? existing.amountCents,
-    currency: existing.currency,
-    sourceAccountId: existing.sourceAccountId,
-    sourceCardId: existing.sourceCardId,
-    destinationAccountId: existing.destinationAccountId,
-    destinationCardId: existing.destinationCardId,
+    currency: nextCurrency,
+    sourceAccountId: nextSrcAcc,
+    sourceCardId: nextSrcCard,
+    destinationAccountId: nextDstAcc,
+    destinationCardId: nextDstCard,
     destinationAmountCents: existing.destinationAmountCents,
     destinationCurrency: existing.destinationCurrency,
     sourceDebitedCents: existing.sourceDebitedCents,
     sourceCurrency: existing.sourceCurrency,
     appliedExchangeRateScaled: existing.appliedExchangeRateScaled,
-    categoryId: patch.categoryId !== undefined ? patch.categoryId : existing.categoryId,
+    categoryId: nextCat,
     description: patch.description ?? existing.description,
+    receiptImage:
+      patch.receiptImage !== undefined ? patch.receiptImage : existing.receiptImage ?? null,
     origin: existing.origin,
     originalTranscript: existing.originalTranscript,
     parserUsed: existing.parserUsed,
     confidence: existing.confidence,
     plannedMovementId: existing.plannedMovementId,
-    adjustmentDirection: existing.adjustmentDirection,
+    adjustmentDirection:
+      nextType === "AJUSTE"
+        ? (patch.adjustmentDirection ?? existing.adjustmentDirection ?? "DECREASE")
+        : null,
     countAdjustmentInReports: existing.countAdjustmentInReports,
   });
   if (!revalidated.ok) return revalidated;
@@ -481,16 +509,20 @@ export async function corregirMovimiento(
     entityType: "Transaction",
     entityId: updated.id,
     payload: {
-      reason: patch.reason.trim(),
+      reason: trimmedReason,
       before: {
+        type: existing.type,
         date: existing.date,
         amountCents: existing.amountCents,
+        currency: existing.currency,
         categoryId: existing.categoryId,
         description: existing.description,
       },
       after: {
+        type: updated.type,
         date: updated.date,
         amountCents: updated.amountCents,
+        currency: updated.currency,
         categoryId: updated.categoryId,
         description: updated.description,
       },

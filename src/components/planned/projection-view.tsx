@@ -264,7 +264,7 @@ export function ProjectionView({
             <CardDescription className="text-[11px] sm:text-xs uppercase">Posición neta hoy</CardDescription>
           </CardHeader>
           <CardContent className="p-3.5 pt-1 sm:p-6 sm:pt-0">
-            <p className="text-base sm:text-xl font-bold tabular-nums">
+            <p className="text-base sm:text-xl font-bold tabular-nums text-right">
               {fmtMoney(projection.currentNetPositionHnlCents, "HNL")}
             </p>
           </CardContent>
@@ -275,7 +275,7 @@ export function ProjectionView({
             <CardDescription className="text-[11px] sm:text-xs uppercase">Incluidos en disponible</CardDescription>
           </CardHeader>
           <CardContent className="p-3.5 pt-1 sm:p-6 sm:pt-0">
-            <p className="text-base sm:text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+            <p className="text-base sm:text-xl font-bold tabular-nums text-right text-emerald-600 dark:text-emerald-400">
               {fmtMoney(projection.includedInAvailableHnlCents, "HNL", { showSign: true })}
             </p>
           </CardContent>
@@ -290,7 +290,7 @@ export function ProjectionView({
           <CardContent className="p-3.5 pt-1 sm:p-6 sm:pt-0">
             <p
               className={cn(
-                "text-base sm:text-xl font-bold tabular-nums",
+                "text-base sm:text-xl font-bold tabular-nums text-right",
                 projection.projectedNetPositionHnlCents < 0
                   ? "text-destructive"
                   : "text-emerald-600 dark:text-emerald-400"
@@ -308,13 +308,13 @@ export function ProjectionView({
           <CardContent className="p-3.5 pt-1 sm:p-6 sm:pt-0">
             <p
               className={cn(
-                "text-base sm:text-xl font-bold tabular-nums",
+                "text-base sm:text-xl font-bold tabular-nums text-right",
                 projection.lowestPoint.isNegative ? "text-destructive" : "text-foreground"
               )}
             >
               {fmtMoney(projection.lowestPoint.projectedNetPositionHnlCents, "HNL")}
             </p>
-            <p className="text-[11px] sm:text-xs text-muted-foreground">
+            <p className="text-[11px] sm:text-xs text-muted-foreground text-right">
               el {fmtDate(projection.lowestPoint.date)}
             </p>
           </CardContent>

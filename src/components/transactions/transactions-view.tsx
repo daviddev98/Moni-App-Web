@@ -123,9 +123,16 @@ export function TransactionsView({
   const [voidTarget, setVoidTarget] = React.useState<Transaction | null>(null);
   const [voidReason, setVoidReason] = React.useState("");
   const [correctTarget, setCorrectTarget] = React.useState<Transaction | null>(null);
+  const [corrType, setCorrType] = React.useState<ManualTxFormValues["type"]>("GASTO");
   const [corrDate, setCorrDate] = React.useState("");
   const [corrAmount, setCorrAmount] = React.useState("");
+  const [corrCurrency, setCorrCurrency] = React.useState<Currency>("HNL");
+  const [corrSrcVal, setCorrSrcVal] = React.useState("NONE");
+  const [corrDstVal, setCorrDstVal] = React.useState("NONE");
+  const [corrCatId, setCorrCatId] = React.useState("NONE");
+  const [corrAdjDir, setCorrAdjDir] = React.useState<"INCREASE" | "DECREASE">("DECREASE");
   const [corrDesc, setCorrDesc] = React.useState("");
+  const [corrReceipt, setCorrReceipt] = React.useState<string | null>(null);
   const [corrReason, setCorrReason] = React.useState("");
   const [actionBusy, setActionBusy] = React.useState(false);
   const [formErrors, setFormErrors] = React.useState<string[]>([]);
@@ -160,6 +167,33 @@ export function TransactionsView({
       ),
     [categories, watchedType]
   );
+
+  const corrCategories = React.useMemo(
+    () =>
+      categories.filter((c) =>
+        corrType === "INGRESO" ? c.kind === "INGRESO" : c.kind === "GASTO"
+      ),
+    [categories, corrType]
+  );
+
+  function openCorrectModal(tx: Transaction) {
+    setCorrectTarget(tx);
+    setCorrType(tx.type === "RETIRO_EFECTIVO" ? "GASTO" : tx.type);
+    setCorrDate(tx.date);
+    setCorrAmount(toDecimalString(tx.amountCents));
+    setCorrCurrency(tx.currency);
+    if (tx.sourceAccountId) setCorrSrcVal(`ACCOUNT:${tx.sourceAccountId}`);
+    else if (tx.sourceCardId) setCorrSrcVal(`CARD:${tx.sourceCardId}`);
+    else setCorrSrcVal("NONE");
+    if (tx.destinationAccountId) setCorrDstVal(`ACCOUNT:${tx.destinationAccountId}`);
+    else if (tx.destinationCardId) setCorrDstVal(`CARD:${tx.destinationCardId}`);
+    else setCorrDstVal("NONE");
+    setCorrCatId(tx.categoryId ?? "NONE");
+    setCorrAdjDir(tx.adjustmentDirection ?? "DECREASE");
+    setCorrDesc(tx.description);
+    setCorrReceipt(tx.receiptImage ?? null);
+    setCorrReason("");
+  }
 
   // Filtered list
   const filtered = React.useMemo(() => {
@@ -369,20 +403,48 @@ export function TransactionsView({
       toast.error("Monto inválido");
       return;
     }
+
+    const parseEnt = (val: string) => {
+      if (!val || val === "NONE") return null;
+      const [kind, ...rest] = val.split(":");
+      return { kind, id: rest.join(":") };
+    };
+    const src = parseEnt(corrSrcVal);
+    const dst = parseEnt(corrDstVal);
+
     setActionBusy(true);
     try {
       const res = await correctTransactionAction({
         transactionId: correctTarget.id,
+        type: corrType,
         date: corrDate,
         amountCents: centsRes.value,
+        currency: corrCurrency,
+        sourceAccountId: corrType !== "INGRESO" && src?.kind === "ACCOUNT" ? src.id : null,
+        sourceCardId:
+          (corrType === "GASTO" || corrType === "AJUSTE") && src?.kind === "CARD" ? src.id : null,
+        destinationAccountId:
+          (corrType === "INGRESO" || corrType === "TRANSFERENCIA") && dst?.kind === "ACCOUNT"
+            ? dst.id
+            : null,
+        destinationCardId:
+          corrType === "PAGO_TARJETA" && dst?.kind === "CARD" ? dst.id : null,
+        categoryId:
+          corrType === "GASTO" || corrType === "INGRESO"
+            ? corrCatId !== "NONE"
+              ? corrCatId
+              : null
+            : null,
+        adjustmentDirection: corrType === "AJUSTE" ? corrAdjDir : null,
         description: corrDesc,
-        reason: corrReason,
+        receiptImage: corrType === "GASTO" ? corrReceipt : null,
+        reason: corrReason.trim() || "Corrección manual",
       });
       if (!res.ok) {
         toast.error(res.errors[0]?.message ?? "No se pudo corregir");
         return;
       }
-      toast.success("Movimiento corregido y registrado en bitácora");
+      toast.success("Movimiento actualizado");
       setCorrectTarget(null);
     } finally {
       setActionBusy(false);
@@ -548,13 +610,7 @@ export function TransactionsView({
                           size="sm"
                           variant="ghost"
                           className="h-8 px-2"
-                          onClick={() => {
-                            setCorrectTarget(tx);
-                            setCorrDate(tx.date);
-                            setCorrAmount(toDecimalString(tx.amountCents));
-                            setCorrDesc(tx.description);
-                            setCorrReason("");
-                          }}
+                          onClick={() => openCorrectModal(tx)}
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
@@ -693,13 +749,7 @@ export function TransactionsView({
                             variant="ghost"
                             className="h-8 w-8"
                             aria-label="Corregir movimiento"
-                            onClick={() => {
-                              setCorrectTarget(tx);
-                              setCorrDate(tx.date);
-                              setCorrAmount(toDecimalString(tx.amountCents));
-                              setCorrDesc(tx.description);
-                              setCorrReason("");
-                            }}
+                            onClick={() => openCorrectModal(tx)}
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </Button>
@@ -963,6 +1013,7 @@ export function TransactionsView({
                   id="m-amount"
                   inputMode="decimal"
                   placeholder="0.00"
+                  className="text-right tabular-nums"
                   {...form.register("amountStr")}
                 />
               </div>
@@ -1160,17 +1211,32 @@ export function TransactionsView({
         </DialogContent>
       </Dialog>
 
-      {/* Correct Dialog */}
+      {/* Correct Dialog — full editable fields matching Create */}
       <Dialog open={correctTarget !== null} onOpenChange={(o) => !o && setCorrectTarget(null)}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-lg max-h-[92vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Corregir movimiento</DialogTitle>
-            <DialogDescription>
-              El cambio anterior y el nuevo quedarán registrados en la bitácora inmutable.
-            </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleCorrect} className="space-y-3">
+          <form onSubmit={handleCorrect} className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="corr-type">Tipo</Label>
+                <Select
+                  value={corrType}
+                  onValueChange={(v) => setCorrType(v as ManualTxFormValues["type"])}
+                >
+                  <SelectTrigger id="corr-type">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="GASTO">Gasto</SelectItem>
+                    <SelectItem value="INGRESO">Ingreso</SelectItem>
+                    <SelectItem value="PAGO_TARJETA">Pago de tarjeta</SelectItem>
+                    <SelectItem value="TRANSFERENCIA">Transferencia</SelectItem>
+                    <SelectItem value="AJUSTE">Ajuste</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
               <div className="space-y-1.5">
                 <Label htmlFor="corr-date">Fecha</Label>
                 <Input
@@ -1181,17 +1247,137 @@ export function TransactionsView({
                   required
                 />
               </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="corr-amt">Monto ({correctTarget?.currency})</Label>
+                <Label htmlFor="corr-amt">Monto</Label>
                 <Input
                   id="corr-amt"
                   inputMode="decimal"
+                  className="text-right tabular-nums"
                   value={corrAmount}
                   onChange={(e) => setCorrAmount(e.target.value)}
                   required
                 />
               </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="corr-curr">Moneda</Label>
+                <Select
+                  value={corrCurrency}
+                  onValueChange={(v) => setCorrCurrency(v as Currency)}
+                >
+                  <SelectTrigger id="corr-curr">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="HNL">Lempiras (L.)</SelectItem>
+                    <SelectItem value="USD">Dólares ($)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {corrType !== "INGRESO" && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="corr-src">
+                    {corrType === "GASTO"
+                      ? "Cuenta o tarjeta"
+                      : corrType === "AJUSTE"
+                        ? "Cuenta o tarjeta a ajustar"
+                        : "Cuenta origen"}
+                  </Label>
+                  <Select value={corrSrcVal} onValueChange={setCorrSrcVal}>
+                    <SelectTrigger id="corr-src">
+                      <SelectValue placeholder="Selecciona..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="NONE">Selecciona...</SelectItem>
+                      {activeAccounts.map((a) => (
+                        <SelectItem key={a.id} value={`ACCOUNT:${a.id}`}>
+                          Cuenta: {a.name} ({a.currency})
+                        </SelectItem>
+                      ))}
+                      {(corrType === "GASTO" || corrType === "AJUSTE") &&
+                        activeCards.map((c) => (
+                          <SelectItem key={c.id} value={`CARD:${c.id}`}>
+                            Tarjeta: {c.name}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {(corrType === "INGRESO" ||
+                corrType === "TRANSFERENCIA" ||
+                corrType === "PAGO_TARJETA") && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="corr-dst">
+                    {corrType === "PAGO_TARJETA" ? "Tarjeta destino" : "Cuenta destino"}
+                  </Label>
+                  <Select value={corrDstVal} onValueChange={setCorrDstVal}>
+                    <SelectTrigger id="corr-dst">
+                      <SelectValue placeholder="Selecciona..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="NONE">Selecciona...</SelectItem>
+                      {corrType !== "PAGO_TARJETA" &&
+                        activeAccounts.map((a) => (
+                          <SelectItem key={a.id} value={`ACCOUNT:${a.id}`}>
+                            Cuenta: {a.name} ({a.currency})
+                          </SelectItem>
+                        ))}
+                      {corrType === "PAGO_TARJETA" &&
+                        activeCards.map((c) => (
+                          <SelectItem key={c.id} value={`CARD:${c.id}`}>
+                            Tarjeta: {c.name}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {(corrType === "GASTO" || corrType === "INGRESO") && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="corr-cat">Categoría</Label>
+                  <Select value={corrCatId} onValueChange={setCorrCatId}>
+                    <SelectTrigger id="corr-cat">
+                      <SelectValue placeholder="Selecciona..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="NONE">Selecciona...</SelectItem>
+                      {corrCategories.map((c) => (
+                        <SelectItem key={c.id} value={c.id}>
+                          {c.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              {corrType === "AJUSTE" && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="corr-dir">Dirección del ajuste</Label>
+                  <Select
+                    value={corrAdjDir}
+                    onValueChange={(v) => setCorrAdjDir(v as "INCREASE" | "DECREASE")}
+                  >
+                    <SelectTrigger id="corr-dir">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="INCREASE">Sumar (+)</SelectItem>
+                      <SelectItem value="DECREASE">Restar (−)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+            </div>
+
             <div className="space-y-1.5">
               <Label htmlFor="corr-desc">Descripción</Label>
               <Input
@@ -1201,16 +1387,21 @@ export function TransactionsView({
                 required
               />
             </div>
+
+            {corrType === "GASTO" && (
+              <ReceiptPhotoPicker value={corrReceipt} onChange={setCorrReceipt} />
+            )}
+
             <div className="space-y-1.5">
-              <Label htmlFor="corr-reason">Motivo de la corrección</Label>
+              <Label htmlFor="corr-reason">Motivo (opcional)</Label>
               <Input
                 id="corr-reason"
                 placeholder="Ej. Ajuste según factura"
                 value={corrReason}
                 onChange={(e) => setCorrReason(e.target.value)}
-                required
               />
             </div>
+
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setCorrectTarget(null)}>
                 Cancelar

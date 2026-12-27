@@ -230,7 +230,7 @@ export function PositionSheetView({ sheet }: PositionSheetViewProps) {
           </div>
           <p
             className={cn(
-              "text-3xl font-extrabold tabular-nums",
+              "text-3xl font-extrabold tabular-nums text-right",
               sheet.isNetPositionNegative
                 ? "text-destructive"
                 : "text-emerald-600 dark:text-emerald-400"
@@ -286,7 +286,7 @@ export function PositionSheetView({ sheet }: PositionSheetViewProps) {
                     )}
                   >
                     {item.netPositionDeltaHnlCents === 0
-                      ? "L 0.00 (neutro)"
+                      ? "L.0.00 (neutro)"
                       : fmtMoney(item.netPositionDeltaHnlCents, "HNL", { showSign: true })}
                   </span>
                 </div>
@@ -308,7 +308,7 @@ export function PositionSheetView({ sheet }: PositionSheetViewProps) {
             </div>
             <p
               className={cn(
-                "text-2xl font-extrabold tabular-nums",
+                "text-2xl font-extrabold tabular-nums text-right",
                 sheet.isProjectedNegative
                   ? "text-destructive"
                   : "text-emerald-600 dark:text-emerald-400"

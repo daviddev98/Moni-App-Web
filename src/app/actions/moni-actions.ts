@@ -236,10 +236,18 @@ export async function voidTransactionAction(input: unknown) {
 
 export async function correctTransactionAction(input: {
   transactionId: string;
+  type?: "GASTO" | "INGRESO" | "TRANSFERENCIA" | "PAGO_TARJETA" | "AJUSTE" | "RETIRO_EFECTIVO";
   date?: string;
   amountCents?: number;
+  currency?: "HNL" | "USD";
+  sourceAccountId?: string | null;
+  sourceCardId?: string | null;
+  destinationAccountId?: string | null;
+  destinationCardId?: string | null;
   categoryId?: string | null;
+  adjustmentDirection?: "INCREASE" | "DECREASE" | null;
   description?: string;
+  receiptImage?: string | null;
   reason: string;
 }) {
   const res = await corregirMovimiento(getMoniDeps(), input.transactionId, input);

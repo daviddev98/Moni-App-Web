@@ -175,7 +175,7 @@ export function CardDetailView({
                 </span>
                 <p
                   className={cn(
-                    "mt-1 text-base font-bold tabular-nums",
+                    "mt-1 text-base font-bold tabular-nums text-right",
                     debtHnlCents < 0
                       ? "text-emerald-600 dark:text-emerald-400"
                       : debtHnlCents > 0
@@ -196,7 +196,7 @@ export function CardDetailView({
                 </span>
                 <p
                   className={cn(
-                    "mt-1 text-base font-bold tabular-nums",
+                    "mt-1 text-base font-bold tabular-nums text-right",
                     debtUsdCents < 0
                       ? "text-emerald-600 dark:text-emerald-400"
                       : debtUsdCents > 0

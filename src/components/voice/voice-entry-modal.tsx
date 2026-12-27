@@ -9,7 +9,6 @@ import {
   Mic,
   MicOff,
   RotateCcw,
-  Send,
   Sparkles,
   Square,
   Volume2,
@@ -86,6 +85,7 @@ interface DictateApiResponse {
   readonly agentMessage?: string;
   readonly engine?: "GEMINI" | "DETERMINISTIC";
   readonly fallbackNotice?: string | null;
+  readonly fallbackToBrowserSpeech?: boolean;
   readonly error?: string;
 }
 
@@ -96,6 +96,7 @@ interface FollowUpApiResponse {
   readonly updatedDraft?: ParsedVoiceCommand;
   readonly agentMessage?: string;
   readonly engine?: "GEMINI" | "DETERMINISTIC";
+  readonly fallbackToBrowserSpeech?: boolean;
   readonly error?: string;
 }
 
@@ -139,11 +140,17 @@ export function VoiceEntryModal({
   const [lastUserReply, setLastUserReply] = React.useState<string | null>(null);
 
   // Follow-up agent controls
-  const [replyTextInput, setReplyTextInput] = React.useState("");
   const [replyBusy, setReplyBusy] = React.useState(false);
   const [followUpRecording, setFollowUpRecording] = React.useState(false);
+  const [useBrowserSpeechFallback, setUseBrowserSpeechFallback] = React.useState(false);
 
   const textAreaRef = React.useRef<HTMLTextAreaElement | null>(null);
+  const speechTargetRef = React.useRef<"dictate" | "followup">("dictate");
+  const submitFollowUpRef = React.useRef<
+    ((payload: { readonly audio?: Blob; readonly replyText?: string }) => Promise<void>) | null
+  >(null);
+  const speechStartRef = React.useRef<(() => void) | null>(null);
+  const speechSupportedRef = React.useRef(false);
 
   // Editable confirmation fields
   const [operationType, setOperationType] = React.useState<VoiceOperationType>("GASTO");
@@ -163,6 +170,7 @@ export function VoiceEntryModal({
   const speaker = useVoiceAgentSpeaker();
 
   const geminiEnabled = voiceStatus?.geminiConfigured === true;
+  const useGeminiAudioMode = geminiEnabled && !useBrowserSpeechFallback;
 
   // Load Gemini status whenever modal opens
   React.useEffect(() => {
@@ -256,7 +264,13 @@ export function VoiceEntryModal({
         const data = (await res.json()) as DictateApiResponse;
 
         if (!res.ok || !data.ok || !data.draft) {
-          setCaptureError(data.error ?? "No se pudo interpretar el dictado.");
+          if (data.fallbackToBrowserSpeech && speechSupportedRef.current) {
+            setUseBrowserSpeechFallback(true);
+            speechTargetRef.current = "dictate";
+            speechStartRef.current?.();
+            return;
+          }
+          setCaptureError("No pude escucharte bien, intenta hablar de nuevo.");
           return;
         }
 
@@ -268,7 +282,13 @@ export function VoiceEntryModal({
           void speaker.speak(spokenMsg, { preferGemini: geminiEnabled });
         }
       } catch {
-        setCaptureError("Error al comunicarse con el servidor de dictado.");
+        if (speechSupportedRef.current) {
+          setUseBrowserSpeechFallback(true);
+          speechTargetRef.current = "dictate";
+          speechStartRef.current?.();
+          return;
+        }
+        setCaptureError("No pude escucharte bien, intenta hablar de nuevo.");
       } finally {
         setParsing(false);
       }
@@ -276,13 +296,21 @@ export function VoiceEntryModal({
     [applyDraftToForm, speaker, geminiEnabled]
   );
 
-  // Browser Web Speech fallback (only used when Gemini is NOT configured)
+  // Browser Web Speech fallback (used when Gemini is not configured or temporarily overloaded)
   const speech = useSpeechRecognition({
     onFinalTranscript: (transcript) => {
+      if (speechTargetRef.current === "followup") {
+        speechTargetRef.current = "dictate";
+        void submitFollowUpRef.current?.({ replyText: transcript });
+        return;
+      }
       setTextInput(transcript);
       void runDictation({ transcript });
     },
   });
+
+  speechStartRef.current = () => speech.startListening();
+  speechSupportedRef.current = speech.supported;
 
   // Cleanup when modal closes
   React.useEffect(() => {
@@ -291,6 +319,8 @@ export function VoiceEntryModal({
       recorder.cancelRecording();
       speaker.stop();
       setFollowUpRecording(false);
+      setUseBrowserSpeechFallback(false);
+      speechTargetRef.current = "dictate";
     } else if (!geminiEnabled && !speech.supported && !recorder.supported) {
       setInputMode("text");
     }
@@ -308,11 +338,11 @@ export function VoiceEntryModal({
     setDraft(null);
     setAgentMessage("");
     setLastUserReply(null);
-    setReplyTextInput("");
     setConfirmErrors([]);
     setCaptureError(null);
     setReceiptImage(null);
     setFollowUpRecording(false);
+    speechTargetRef.current = "dictate";
   }
 
   function switchToTextAndFocus() {
@@ -431,14 +461,19 @@ export function VoiceEntryModal({
       const data = (await res.json()) as FollowUpApiResponse;
 
       if (!res.ok || !data.ok || !data.updatedDraft) {
-        toast.error(data.error ?? "No se pudo procesar tu respuesta.");
+        if (data.fallbackToBrowserSpeech && speech.supported) {
+          setUseBrowserSpeechFallback(true);
+          speechTargetRef.current = "followup";
+          speech.startListening();
+          return;
+        }
+        toast.error("No pude escuchar tu respuesta. Intenta de nuevo.");
         return;
       }
 
       if (data.userReplyTranscript) {
         setLastUserReply(data.userReplyTranscript);
       }
-      setReplyTextInput("");
       applyDraftToForm(data.updatedDraft);
 
       const nextMsg = data.agentMessage ?? "";
@@ -469,7 +504,20 @@ export function VoiceEntryModal({
     }
   }
 
+  submitFollowUpRef.current = submitAgentFollowUp;
+
   async function handleFollowUpMicToggle() {
+    if (!useGeminiAudioMode) {
+      if (speech.listening || speech.retrying) {
+        speech.stopListening();
+      } else {
+        speaker.stop();
+        speechTargetRef.current = "followup";
+        speech.startListening();
+      }
+      return;
+    }
+
     if (followUpRecording) {
       setFollowUpRecording(false);
       const blob = await recorder.stopRecording();
@@ -527,7 +575,7 @@ export function VoiceEntryModal({
               </TabsList>
 
               <TabsContent value="mic" className="space-y-4 pt-2">
-                {geminiEnabled ? (
+                {useGeminiAudioMode ? (
                   <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-muted/25 px-6 py-7 text-center space-y-3 text-foreground">
                     <SignalOrb
                       state={orbState}
@@ -615,7 +663,7 @@ export function VoiceEntryModal({
                   </Alert>
                 )}
 
-                {!geminiEnabled && speech.error && (
+                {!useGeminiAudioMode && speech.error && (
                   <Alert variant="destructive">
                     <AlertCircle className="h-4 w-4" />
                     <AlertTitle className="text-xs">{speech.error}</AlertTitle>
@@ -772,61 +820,32 @@ export function VoiceEntryModal({
                 </p>
               )}
 
-              {/* Conversational Voice & Quick Reply Controls */}
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center pt-1">
-                {geminiEnabled && recorder.supported && (
+              {/* Conversational Voice Reply Control */}
+              {((useGeminiAudioMode && recorder.supported) || speech.supported) && (
+                <div className="pt-1">
                   <Button
                     type="button"
                     size="sm"
-                    variant={followUpRecording ? "destructive" : "default"}
+                    variant={followUpRecording || speech.listening ? "destructive" : "default"}
                     disabled={replyBusy || saving}
                     onClick={() => void handleFollowUpMicToggle()}
-                    className="gap-1.5 shrink-0 min-h-9"
+                    className="w-full gap-1.5 min-h-10"
                   >
                     {replyBusy ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : followUpRecording ? (
+                    ) : followUpRecording || speech.listening ? (
                       <Square className="h-3.5 w-3.5 fill-current" />
                     ) : (
                       <Mic className="h-3.5 w-3.5" />
                     )}
                     {followUpRecording
                       ? `Enviando (${formatDuration(recorder.durationMs)})`
-                      : "Responder por voz"}
-                  </Button>
-                )}
-
-                <div className="flex flex-1 items-center gap-1.5">
-                  <Input
-                    value={replyTextInput}
-                    onChange={(e) => setReplyTextInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && replyTextInput.trim()) {
-                        e.preventDefault();
-                        void submitAgentFollowUp({ replyText: replyTextInput });
-                      }
-                    }}
-                    placeholder='Ej: "Usa FIC1", "Cambia a 600" o "Sí, guárdalo"'
-                    className="h-9 text-xs bg-background"
-                    disabled={replyBusy || saving}
-                  />
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="secondary"
-                    className="h-9 w-9 shrink-0"
-                    disabled={replyBusy || saving || !replyTextInput.trim()}
-                    onClick={() => void submitAgentFollowUp({ replyText: replyTextInput })}
-                    aria-label="Enviar respuesta"
-                  >
-                    {replyBusy ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Send className="h-4 w-4" />
-                    )}
+                      : speech.listening
+                        ? "Escuchando respuesta..."
+                        : "Responder por voz"}
                   </Button>
                 </div>
-              </div>
+              )}
             </div>
 
             {/* Ambiguity resolution chips */}
@@ -949,8 +968,8 @@ export function VoiceEntryModal({
                   onChange={(e) => setAmountStr(e.target.value)}
                   className={
                     draft.missingFields.includes("amountCents")
-                      ? "border-destructive ring-1 ring-destructive"
-                      : ""
+                      ? "text-right tabular-nums border-destructive ring-1 ring-destructive"
+                      : "text-right tabular-nums"
                   }
                   required
                 />

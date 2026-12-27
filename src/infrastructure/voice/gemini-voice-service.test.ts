@@ -259,4 +259,64 @@ describe("gemini-voice-service", () => {
     expect(ttsRes.mimeType).toBe("audio/wav");
     expect(ttsRes.audioBuffer.subarray(0, 4).toString("ascii")).toBe("RIFF");
   });
+
+  it("reintenta automáticamente ante HTTP 503 y hace fallback a otro modelo Gemini", async () => {
+    const calledUrls: string[] = [];
+    const mockFetch: typeof fetch = async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      calledUrls.push(url);
+      if (url.includes("gemini-2.5-flash:")) {
+        return new Response(
+          JSON.stringify({ error: { code: 503, message: "high demand", status: "UNAVAILABLE" } }),
+          { status: 503 }
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      transcript: "Gasté 200 en café",
+                      operationType: "GASTO",
+                      amountCents: 20000,
+                      currency: "HNL",
+                      currencyInferred: true,
+                      sourceAccountId: "acc-efe",
+                      sourceCardId: null,
+                      destinationAccountId: null,
+                      destinationCardId: null,
+                      categoryId: "cat-otros",
+                      date: "2026-12-26",
+                      dateExplicit: false,
+                      description: "Café",
+                      isPlannedSuggestion: false,
+                      overallConfidence: 0.9,
+                      ambiguities: [],
+                      warnings: [],
+                      agentMessage: "Entendí un gasto de L.200.00 en café.",
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200 }
+      );
+    };
+
+    const res = await transcribeAndParseWithGemini({
+      transcript: "Gasté 200 en café",
+      catalog,
+      config: fakeConfig,
+      fetchImpl: mockFetch,
+    });
+
+    expect(res.draft.amountCents).toBe(20000);
+    expect(calledUrls.some((u) => u.includes("gemini-2.5-flash:"))).toBe(true);
+    expect(calledUrls.some((u) => u.includes("gemini-2.5-flash-lite:"))).toBe(true);
+  });
 });

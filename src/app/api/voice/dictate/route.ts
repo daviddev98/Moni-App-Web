@@ -97,18 +97,18 @@ export async function POST(request: NextRequest) {
           engine: "GEMINI" as const,
           fallbackNotice: null,
         });
-      } catch (err) {
-        const errMsg = err instanceof Error ? err.message : "Error de Gemini";
+      } catch {
         if (!transcriptText) {
           return NextResponse.json(
             {
               ok: false,
-              error: `No se pudo transcribir con Gemini (${errMsg}). Verifica tu GEMINI_API_KEY o usa Modo texto.`,
+              fallbackToBrowserSpeech: true,
+              error: "No pude escucharte bien, intenta hablar de nuevo.",
             },
-            { status: 502 }
+            { status: 200 }
           );
         }
-        // Text input can gracefully fall back to deterministic parser!
+        // Text input gracefully falls back silently to deterministic parser
         const fallbackDraft = parseSpanishVoiceCommand({
           transcript: transcriptText,
           today: catalog.today,
@@ -125,7 +125,7 @@ export async function POST(request: NextRequest) {
           draft: fallbackDraft,
           agentMessage,
           engine: "DETERMINISTIC" as const,
-          fallbackNotice: `Gemini no respondió (${errMsg}); se usó el parser determinístico local.`,
+          fallbackNotice: null,
         });
       }
     }
@@ -135,10 +135,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           ok: false,
-          error:
-            "GEMINI_API_KEY no está configurada en .env para transcribir audio con Gemini. Agrégala y reinicia el servidor, o usa el reconocimiento del navegador / Modo texto.",
+          fallbackToBrowserSpeech: true,
+          error: "Cambiando a dictado local...",
         },
-        { status: 503 }
+        { status: 200 }
       );
     }
 

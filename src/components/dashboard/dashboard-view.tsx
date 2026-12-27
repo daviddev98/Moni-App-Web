@@ -274,7 +274,7 @@ export function DashboardView({ data, accounts, cards }: DashboardViewProps) {
               <ArrowUpRight className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
             </CardHeader>
             <CardContent className="p-3.5 pt-1 sm:p-6 sm:pt-0">
-              <p className="text-lg sm:text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+              <p className="text-lg sm:text-xl font-bold tabular-nums text-right text-emerald-600 dark:text-emerald-400">
                 {fmtMoney(aggregations.totals.totalIncomeHnlCents, "HNL")}
               </p>
             </CardContent>
@@ -291,7 +291,7 @@ export function DashboardView({ data, accounts, cards }: DashboardViewProps) {
               <ArrowDownRight className="h-4 w-4 shrink-0 text-destructive" />
             </CardHeader>
             <CardContent className="p-3.5 pt-1 sm:p-6 sm:pt-0">
-              <p className="text-lg sm:text-xl font-bold tabular-nums text-destructive">
+              <p className="text-lg sm:text-xl font-bold tabular-nums text-right text-destructive">
                 {fmtMoney(aggregations.totals.totalExpenseHnlCents, "HNL")}
               </p>
             </CardContent>
@@ -310,7 +310,7 @@ export function DashboardView({ data, accounts, cards }: DashboardViewProps) {
             <CardContent className="p-3.5 pt-1 sm:p-6 sm:pt-0">
               <p
                 className={cn(
-                  "text-lg sm:text-xl font-bold tabular-nums",
+                  "text-lg sm:text-xl font-bold tabular-nums text-right",
                   aggregations.totals.netCashFlowHnlCents < 0
                     ? "text-destructive"
                     : "text-emerald-600 dark:text-emerald-400"

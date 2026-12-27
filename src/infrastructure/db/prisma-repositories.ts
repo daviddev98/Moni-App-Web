@@ -551,10 +551,18 @@ export function createPrismaMoniDeps(client: PrismaClient = getPrismaClient()): 
       const row = await client.transaction.update({
         where: { id: tx.id },
         data: {
+          type: tx.type,
           date: tx.date,
           amountCents: tx.amountCents,
+          currency: tx.currency,
+          sourceAccountId: tx.sourceAccountId,
+          sourceCardId: tx.sourceCardId,
+          destinationAccountId: tx.destinationAccountId,
+          destinationCardId: tx.destinationCardId,
           categoryId: tx.categoryId,
+          adjustmentDirection: tx.adjustmentDirection,
           description: tx.description,
+          receiptImage: tx.receiptImage ?? null,
           status: tx.status,
           voidReason: tx.voidReason,
         },

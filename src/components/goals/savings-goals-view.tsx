@@ -241,7 +241,7 @@ export function SavingsGoalsView({
             </CardDescription>
           </CardHeader>
           <CardContent className="p-3.5 pt-1 sm:p-5 sm:pt-0">
-            <p className="text-lg sm:text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+            <p className="text-lg sm:text-xl font-bold tabular-nums text-right text-emerald-600 dark:text-emerald-400">
               {fmtMoney(totals.savedHnl, "HNL")}
             </p>
           </CardContent>
@@ -254,7 +254,7 @@ export function SavingsGoalsView({
             </CardDescription>
           </CardHeader>
           <CardContent className="p-3.5 pt-1 sm:p-5 sm:pt-0">
-            <p className="text-lg sm:text-xl font-bold tabular-nums">
+            <p className="text-lg sm:text-xl font-bold tabular-nums text-right">
               {fmtMoney(totals.targetHnl, "HNL")}
             </p>
           </CardContent>

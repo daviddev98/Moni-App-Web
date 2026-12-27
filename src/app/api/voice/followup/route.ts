@@ -85,12 +85,15 @@ export async function POST(request: NextRequest) {
           catalog,
         });
         return NextResponse.json({ ok: true, ...res });
-      } catch (err) {
+      } catch {
         if (!replyText) {
-          const msg = err instanceof Error ? err.message : "Error de Gemini";
           return NextResponse.json(
-            { ok: false, error: `No se pudo procesar tu respuesta con Gemini (${msg}).` },
-            { status: 502 }
+            {
+              ok: false,
+              fallbackToBrowserSpeech: true,
+              error: "No pude escuchar tu respuesta. Intenta hablar de nuevo.",
+            },
+            { status: 200 }
           );
         }
       }
@@ -100,10 +103,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           ok: false,
-          error:
-            "Configura GEMINI_API_KEY en .env para responder con audio grabado, o escribe tu respuesta al agente.",
+          fallbackToBrowserSpeech: true,
+          error: "Intenta responder nuevamente por voz.",
         },
-        { status: 503 }
+        { status: 200 }
       );
     }
 

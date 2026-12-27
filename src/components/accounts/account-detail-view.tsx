@@ -170,7 +170,7 @@ export function AccountDetailView({
                   <span>Entradas</span>
                   <ArrowDownLeft className="h-3.5 w-3.5 text-emerald-500" />
                 </div>
-                <p className="mt-1 text-base font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                <p className="mt-1 text-base font-bold tabular-nums text-right text-emerald-600 dark:text-emerald-400">
                   {fmtMoney(totalIn, account.currency)}
                 </p>
               </CardContent>
@@ -181,7 +181,7 @@ export function AccountDetailView({
                   <span>Salidas</span>
                   <ArrowUpRight className="h-3.5 w-3.5 text-destructive" />
                 </div>
-                <p className="mt-1 text-base font-bold tabular-nums text-destructive">
+                <p className="mt-1 text-base font-bold tabular-nums text-right text-destructive">
                   {fmtMoney(totalOut, account.currency)}
                 </p>
               </CardContent>
