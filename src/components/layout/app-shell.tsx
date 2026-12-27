@@ -153,7 +153,9 @@ export function AppShell({
         <nav className="flex-1 overflow-y-auto p-3 space-y-1" aria-label="Navegación principal">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.href;
+            const active =
+              pathname === item.href ||
+              (item.href !== "/" && pathname.startsWith(`${item.href}/`));
             return (
               <Link
                 key={item.href}

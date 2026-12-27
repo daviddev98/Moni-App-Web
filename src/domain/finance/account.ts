@@ -19,6 +19,43 @@ export function isCardNetwork(val: unknown): val is CardNetwork {
   return val === "VISA" || val === "MASTERCARD" || val === "AMEX";
 }
 
+export type CardStyle =
+  | "GLASS_DARK"
+  | "SOLID"
+  | "GRADIENT"
+  | "MINIMAL_LIGHT"
+  | "METALLIC"
+  | "WAVES";
+
+export const CARD_STYLES: readonly CardStyle[] = [
+  "GLASS_DARK",
+  "SOLID",
+  "GRADIENT",
+  "MINIMAL_LIGHT",
+  "METALLIC",
+  "WAVES",
+] as const;
+
+export const CARD_STYLE_LABELS: Record<CardStyle, string> = {
+  GLASS_DARK: "Oscuro Glass",
+  SOLID: "Fondo sólido",
+  GRADIENT: "Degradado",
+  MINIMAL_LIGHT: "Claro minimal",
+  METALLIC: "Metálico",
+  WAVES: "Ondas",
+};
+
+export function isCardStyle(val: unknown): val is CardStyle {
+  return (
+    val === "GLASS_DARK" ||
+    val === "SOLID" ||
+    val === "GRADIENT" ||
+    val === "MINIMAL_LIGHT" ||
+    val === "METALLIC" ||
+    val === "WAVES"
+  );
+}
+
 export const ACCOUNT_TYPES: readonly AccountType[] = [
   "AHORRO",
   "CORRIENTE",
@@ -45,6 +82,7 @@ export interface Account {
   readonly initialBalanceDate: CalendarDate;
   readonly includeInLiquidity: boolean;
   readonly color: string;
+  readonly cardStyle?: CardStyle;
   readonly cardNetwork?: CardNetwork | null;
   readonly bankLogo?: string | null;
   readonly archived: boolean;
@@ -61,6 +99,7 @@ export interface CreateAccountInput {
   readonly initialBalanceDate: CalendarDate;
   readonly includeInLiquidity?: boolean;
   readonly color?: string;
+  readonly cardStyle?: CardStyle;
   readonly cardNetwork?: CardNetwork | null;
   readonly bankLogo?: string | null;
   readonly archived?: boolean;
@@ -160,6 +199,7 @@ export function validateAccountInput(input: CreateAccountInput): Result<Account,
     initialBalanceDate: input.initialBalanceDate,
     includeInLiquidity: input.includeInLiquidity ?? true,
     color: input.color?.trim() || "#0ea5e9",
+    cardStyle: isCardStyle(input.cardStyle) ? input.cardStyle : "GLASS_DARK",
     cardNetwork: !isCash && isCardNetwork(input.cardNetwork) ? input.cardNetwork : null,
     bankLogo: !isCash && input.bankLogo?.trim() ? input.bankLogo.trim() : null,
     archived: input.archived ?? false,

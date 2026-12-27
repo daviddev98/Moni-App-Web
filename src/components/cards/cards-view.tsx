@@ -293,11 +293,7 @@ export function CardsView({
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      {card.bankLogo && (
-                        <span className="inline-flex items-center rounded-md bg-neutral-950 px-2 py-1 text-white">
-                          <BankLogoSvg logo={card.bankLogo} className="h-4" />
-                        </span>
-                      )}
+                      {card.bankLogo && <BankLogoSvg logo={card.bankLogo} size="sm" />}
                       <CardTitle className="text-lg">{card.name}</CardTitle>
                       <Badge variant="outline" className="text-[11px]">
                         {card.bank}

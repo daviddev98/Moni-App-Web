@@ -22,6 +22,7 @@ import {
 } from "@/application/ports/repositories";
 import {
   isCardNetwork,
+  isCardStyle,
   normalizeAlias,
   type Account,
   type AccountType,
@@ -67,6 +68,7 @@ function mapAccount(row: AccountRow): Account {
     initialBalanceDate: row.initialBalanceDate,
     includeInLiquidity: row.includeInLiquidity,
     color: row.color,
+    cardStyle: isCardStyle(row.cardStyle) ? row.cardStyle : "GLASS_DARK",
     cardNetwork: isCardNetwork(row.cardNetwork) ? row.cardNetwork : null,
     bankLogo: row.bankLogo ?? null,
     archived: row.archived,
@@ -234,6 +236,7 @@ export function createPrismaMoniDeps(client: PrismaClient = getPrismaClient()): 
           initialBalanceDate: account.initialBalanceDate,
           includeInLiquidity: account.includeInLiquidity,
           color: account.color,
+          cardStyle: account.cardStyle ?? "GLASS_DARK",
           cardNetwork: account.cardNetwork ?? null,
           bankLogo: account.bankLogo ?? null,
           archived: account.archived,
@@ -262,6 +265,7 @@ export function createPrismaMoniDeps(client: PrismaClient = getPrismaClient()): 
             initialBalanceDate: account.initialBalanceDate,
             includeInLiquidity: account.includeInLiquidity,
             color: account.color,
+            cardStyle: account.cardStyle ?? "GLASS_DARK",
             cardNetwork: account.cardNetwork ?? null,
             bankLogo: account.bankLogo ?? null,
             archived: account.archived,

@@ -7,6 +7,14 @@ const calendarDateSchema = z
 
 const currencySchema = z.enum(["HNL", "USD"]);
 const cardNetworkSchema = z.enum(["VISA", "MASTERCARD", "AMEX"]);
+const cardStyleSchema = z.enum([
+  "GLASS_DARK",
+  "SOLID",
+  "GRADIENT",
+  "MINIMAL_LIGHT",
+  "METALLIC",
+  "WAVES",
+]);
 const bankLogoSchema = z.string().trim().max(150_000).nullable().optional();
 
 export const createAccountSchema = z.object({
@@ -18,6 +26,7 @@ export const createAccountSchema = z.object({
   initialBalanceDate: calendarDateSchema,
   includeInLiquidity: z.boolean().default(true),
   color: z.string().trim().min(1).max(30).default("#0ea5e9"),
+  cardStyle: cardStyleSchema.default("GLASS_DARK"),
   cardNetwork: cardNetworkSchema.nullable().optional(),
   bankLogo: bankLogoSchema,
   aliases: z.array(z.string().trim().min(1)).default([]),

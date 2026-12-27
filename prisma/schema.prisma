@@ -17,8 +17,9 @@ model Account {
   initialBalanceDate  String         // YYYY-MM-DD
   includeInLiquidity  Boolean        @default(true)
   color               String         @default("#0f766e")
+  cardStyle           String         @default("GLASS_DARK")
   cardNetwork         String?        // VISA | MASTERCARD | AMEX
-  bankLogo            String?        // Vectorized SVG data URI or preset key
+  bankLogo            String?        // /banks/*.png or vectorized SVG data URI
   archived            Boolean        @default(false)
   createdAt           DateTime       @default(now())
   updatedAt           DateTime       @updatedAt
