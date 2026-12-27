@@ -53,6 +53,8 @@ export async function actualizarCuenta(
     initialBalanceDate: patch.initialBalanceDate ?? existing.initialBalanceDate,
     includeInLiquidity: patch.includeInLiquidity ?? existing.includeInLiquidity,
     color: patch.color ?? existing.color,
+    cardNetwork: patch.cardNetwork !== undefined ? patch.cardNetwork : existing.cardNetwork,
+    bankLogo: patch.bankLogo !== undefined ? patch.bankLogo : existing.bankLogo,
     archived: patch.archived ?? existing.archived,
     aliases: patch.aliases ?? existing.aliases,
   });

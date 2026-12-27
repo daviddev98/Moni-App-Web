@@ -20,7 +20,12 @@ import {
   type TransactionFilter,
   type TransactionRepository,
 } from "@/application/ports/repositories";
-import { normalizeAlias, type Account, type AccountType } from "@/domain/finance/account";
+import {
+  isCardNetwork,
+  normalizeAlias,
+  type Account,
+  type AccountType,
+} from "@/domain/finance/account";
 import type { Category, CategoryKind } from "@/domain/finance/category";
 import type { CreditCard } from "@/domain/finance/credit-card";
 import type {
@@ -62,6 +67,8 @@ function mapAccount(row: AccountRow): Account {
     initialBalanceDate: row.initialBalanceDate,
     includeInLiquidity: row.includeInLiquidity,
     color: row.color,
+    cardNetwork: isCardNetwork(row.cardNetwork) ? row.cardNetwork : null,
+    bankLogo: row.bankLogo ?? null,
     archived: row.archived,
     aliases: row.aliases.map((a) => a.alias),
   };
@@ -97,6 +104,8 @@ function mapCard(row: CardRow): CreditCard {
     reminderForPayment: row.reminderForPayment,
     creditLimitHnlCents: row.creditLimitHnlCents,
     creditLimitUsdCents: row.creditLimitUsdCents,
+    cardNetwork: isCardNetwork(row.cardNetwork) ? row.cardNetwork : null,
+    bankLogo: row.bankLogo ?? null,
     archived: row.archived,
     aliases: row.aliases.map((a) => a.alias),
   };
@@ -225,6 +234,8 @@ export function createPrismaMoniDeps(client: PrismaClient = getPrismaClient()): 
           initialBalanceDate: account.initialBalanceDate,
           includeInLiquidity: account.includeInLiquidity,
           color: account.color,
+          cardNetwork: account.cardNetwork ?? null,
+          bankLogo: account.bankLogo ?? null,
           archived: account.archived,
           aliases: {
             create: account.aliases.map((alias) => ({
@@ -251,6 +262,8 @@ export function createPrismaMoniDeps(client: PrismaClient = getPrismaClient()): 
             initialBalanceDate: account.initialBalanceDate,
             includeInLiquidity: account.includeInLiquidity,
             color: account.color,
+            cardNetwork: account.cardNetwork ?? null,
+            bankLogo: account.bankLogo ?? null,
             archived: account.archived,
             aliases: {
               create: account.aliases.map((alias) => ({
@@ -301,6 +314,8 @@ export function createPrismaMoniDeps(client: PrismaClient = getPrismaClient()): 
           reminderForPayment: card.reminderForPayment,
           creditLimitHnlCents: card.creditLimitHnlCents,
           creditLimitUsdCents: card.creditLimitUsdCents,
+          cardNetwork: card.cardNetwork ?? null,
+          bankLogo: card.bankLogo ?? null,
           archived: card.archived,
           aliases: {
             create: card.aliases.map((alias) => ({
@@ -334,6 +349,8 @@ export function createPrismaMoniDeps(client: PrismaClient = getPrismaClient()): 
             reminderForPayment: card.reminderForPayment,
             creditLimitHnlCents: card.creditLimitHnlCents,
             creditLimitUsdCents: card.creditLimitUsdCents,
+            cardNetwork: card.cardNetwork ?? null,
+            bankLogo: card.bankLogo ?? null,
             archived: card.archived,
             aliases: {
               create: card.aliases.map((alias) => ({

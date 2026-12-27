@@ -8,7 +8,9 @@ import {
   createCardAction,
   updateCardAction,
 } from "@/app/actions/moni-actions";
+import { BankLogoAndNetworkPicker } from "@/components/cards/bank-logo-picker";
 import { CardReminderBadge } from "@/components/cards/card-reminder-badge";
+import { BankLogoSvg, CardNetworkLogo } from "@/components/cards/card-visuals";
 import { PayCardDialog } from "@/components/cards/pay-card-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,7 +35,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import type { Account } from "@/domain/finance/account";
+import type { Account, CardNetwork } from "@/domain/finance/account";
 import { computeCardCycleDates } from "@/domain/finance/card-cycle";
 import type { CardReminderEvaluation, GlobalReminderConfig } from "@/domain/finance/card-reminders";
 import { MAX_CARD_DESCRIPTION_LENGTH, type CreditCard } from "@/domain/finance/credit-card";
@@ -103,6 +105,8 @@ export function CardsView({
   const [reminderForStatement, setReminderForStatement] = React.useState(false);
   const [limitHnl, setLimitHnl] = React.useState("");
   const [limitUsd, setLimitUsd] = React.useState("");
+  const [cardNetwork, setCardNetwork] = React.useState<CardNetwork | null>(null);
+  const [bankLogo, setBankLogo] = React.useState<string | null>(null);
   const [aliasesStr, setAliasesStr] = React.useState("");
   const [saving, setSaving] = React.useState(false);
 
@@ -133,6 +137,8 @@ export function CardsView({
     setReminderForStatement(false);
     setLimitHnl("");
     setLimitUsd("");
+    setCardNetwork("VISA");
+    setBankLogo(null);
     setAliasesStr("");
     setFormOpen(true);
   }
@@ -155,6 +161,8 @@ export function CardsView({
     setReminderForStatement(card.reminderForStatement);
     setLimitHnl(card.creditLimitHnlCents !== null ? toDecimalString(card.creditLimitHnlCents) : "");
     setLimitUsd(card.creditLimitUsdCents !== null ? toDecimalString(card.creditLimitUsdCents) : "");
+    setCardNetwork(card.cardNetwork ?? null);
+    setBankLogo(card.bankLogo ?? null);
     setAliasesStr(card.aliases.join(", "));
     setFormOpen(true);
   }
@@ -198,6 +206,8 @@ export function CardsView({
       reminderForPayment,
       creditLimitHnlCents: limHnlRes?.ok ? limHnlRes.value : null,
       creditLimitUsdCents: limUsdRes?.ok ? limUsdRes.value : null,
+      cardNetwork,
+      bankLogo,
       aliases,
     };
 
@@ -283,10 +293,18 @@ export function CardsView({
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
+                      {card.bankLogo && (
+                        <span className="inline-flex items-center rounded-md bg-neutral-950 px-2 py-1 text-white">
+                          <BankLogoSvg logo={card.bankLogo} className="h-4" />
+                        </span>
+                      )}
                       <CardTitle className="text-lg">{card.name}</CardTitle>
                       <Badge variant="outline" className="text-[11px]">
                         {card.bank}
                       </Badge>
+                      {card.cardNetwork && (
+                        <CardNetworkLogo network={card.cardNetwork} className="h-4 text-foreground" />
+                      )}
                     </div>
                     {card.description && (
                       <CardDescription className="mt-1 text-xs leading-relaxed">
@@ -634,6 +652,13 @@ export function CardsView({
                 />
               </div>
             </div>
+
+            <BankLogoAndNetworkPicker
+              cardNetwork={cardNetwork}
+              onCardNetworkChange={setCardNetwork}
+              bankLogo={bankLogo}
+              onBankLogoChange={setBankLogo}
+            />
 
             <div className="space-y-1.5">
               <Label htmlFor="cc-aliases">Alias de voz (separados por coma)</Label>

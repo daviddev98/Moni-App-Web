@@ -1,7 +1,7 @@
 import { isValidCalendarDate, type CalendarDate } from "../shared/dates";
 import { createDomainError, type DomainError } from "../shared/errors";
 import { errList, ok, type Result } from "../shared/result";
-import { deduplicateAliases } from "./account";
+import { deduplicateAliases, isCardNetwork, type CardNetwork } from "./account";
 
 export const MAX_CARD_DESCRIPTION_LENGTH = 280;
 export const MAX_REMINDER_DAY_BEFORE = 30;
@@ -23,6 +23,8 @@ export interface CreditCard {
   readonly reminderForPayment: boolean;
   readonly creditLimitHnlCents: number | null;
   readonly creditLimitUsdCents: number | null;
+  readonly cardNetwork?: CardNetwork | null;
+  readonly bankLogo?: string | null;
   readonly archived: boolean;
   readonly aliases: readonly string[];
 }
@@ -43,6 +45,8 @@ export interface CreateCreditCardInput {
   readonly reminderForPayment?: boolean;
   readonly creditLimitHnlCents?: number | null;
   readonly creditLimitUsdCents?: number | null;
+  readonly cardNetwork?: CardNetwork | null;
+  readonly bankLogo?: string | null;
   readonly archived?: boolean;
   readonly aliases?: readonly string[];
 }
@@ -246,6 +250,8 @@ export function validateCreditCardInput(
     reminderForPayment: input.reminderForPayment ?? true,
     creditLimitHnlCents: input.creditLimitHnlCents ?? null,
     creditLimitUsdCents: input.creditLimitUsdCents ?? null,
+    cardNetwork: isCardNetwork(input.cardNetwork) ? input.cardNetwork : null,
+    bankLogo: input.bankLogo?.trim() ? input.bankLogo.trim() : null,
     archived: input.archived ?? false,
     aliases: deduplicateAliases(input.aliases),
   });

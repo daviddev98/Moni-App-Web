@@ -5,6 +5,20 @@ import { errList, ok, type Result } from "../shared/result";
 
 export type AccountType = "AHORRO" | "CORRIENTE" | "EFECTIVO" | "PUNTOS" | "OTRO";
 
+export type CardNetwork = "VISA" | "MASTERCARD" | "AMEX";
+
+export const CARD_NETWORKS: readonly CardNetwork[] = ["VISA", "MASTERCARD", "AMEX"] as const;
+
+export const CARD_NETWORK_LABELS: Record<CardNetwork, string> = {
+  VISA: "Visa",
+  MASTERCARD: "Mastercard",
+  AMEX: "American Express",
+};
+
+export function isCardNetwork(val: unknown): val is CardNetwork {
+  return val === "VISA" || val === "MASTERCARD" || val === "AMEX";
+}
+
 export const ACCOUNT_TYPES: readonly AccountType[] = [
   "AHORRO",
   "CORRIENTE",
@@ -31,6 +45,8 @@ export interface Account {
   readonly initialBalanceDate: CalendarDate;
   readonly includeInLiquidity: boolean;
   readonly color: string;
+  readonly cardNetwork?: CardNetwork | null;
+  readonly bankLogo?: string | null;
   readonly archived: boolean;
   readonly aliases: readonly string[];
 }
@@ -45,6 +61,8 @@ export interface CreateAccountInput {
   readonly initialBalanceDate: CalendarDate;
   readonly includeInLiquidity?: boolean;
   readonly color?: string;
+  readonly cardNetwork?: CardNetwork | null;
+  readonly bankLogo?: string | null;
   readonly archived?: boolean;
   readonly aliases?: readonly string[];
 }
@@ -130,6 +148,8 @@ export function validateAccountInput(input: CreateAccountInput): Result<Account,
 
   if (errors.length > 0) return errList(errors);
 
+  const isCash = input.type === "EFECTIVO";
+
   return ok({
     id: input.id,
     name,
@@ -140,6 +160,8 @@ export function validateAccountInput(input: CreateAccountInput): Result<Account,
     initialBalanceDate: input.initialBalanceDate,
     includeInLiquidity: input.includeInLiquidity ?? true,
     color: input.color?.trim() || "#0ea5e9",
+    cardNetwork: !isCash && isCardNetwork(input.cardNetwork) ? input.cardNetwork : null,
+    bankLogo: !isCash && input.bankLogo?.trim() ? input.bankLogo.trim() : null,
     archived: input.archived ?? false,
     aliases: deduplicateAliases(input.aliases),
   });

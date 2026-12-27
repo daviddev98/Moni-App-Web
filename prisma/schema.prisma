@@ -17,6 +17,8 @@ model Account {
   initialBalanceDate  String         // YYYY-MM-DD
   includeInLiquidity  Boolean        @default(true)
   color               String         @default("#0f766e")
+  cardNetwork         String?        // VISA | MASTERCARD | AMEX
+  bankLogo            String?        // Vectorized SVG data URI or preset key
   archived            Boolean        @default(false)
   createdAt           DateTime       @default(now())
   updatedAt           DateTime       @updatedAt
@@ -55,6 +57,8 @@ model CreditCard {
   reminderForPayment     Boolean           @default(true)
   creditLimitHnlCents    Int?
   creditLimitUsdCents    Int?
+  cardNetwork            String?           // VISA | MASTERCARD | AMEX
+  bankLogo               String?           // Vectorized SVG data URI or preset key
   archived               Boolean           @default(false)
   createdAt              DateTime          @default(now())
   updatedAt              DateTime          @updatedAt

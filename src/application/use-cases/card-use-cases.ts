@@ -78,6 +78,8 @@ export async function actualizarTarjeta(
       patch.creditLimitUsdCents !== undefined
         ? patch.creditLimitUsdCents
         : existing.creditLimitUsdCents,
+    cardNetwork: patch.cardNetwork !== undefined ? patch.cardNetwork : existing.cardNetwork,
+    bankLogo: patch.bankLogo !== undefined ? patch.bankLogo : existing.bankLogo,
     archived: patch.archived ?? existing.archived,
     aliases: patch.aliases ?? existing.aliases,
   });
