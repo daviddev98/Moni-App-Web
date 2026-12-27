@@ -5,6 +5,8 @@ import {
   Bell,
   DollarSign,
   Download,
+  Mail,
+  MapPin,
   Monitor,
   Moon,
   Palette,
@@ -92,12 +94,8 @@ export function SettingsView({
   );
   const [rateDate, setRateDate] = React.useState(today);
 
-  // App / voice thresholds
+  // App preferences
   const [defaultCurrency, setDefaultCurrency] = React.useState<Currency>(settings.defaultCurrency);
-  const [includePoints, setIncludePoints] = React.useState(settings.includePointsInLiquidity);
-  const [highConf, setHighConf] = React.useState(String(settings.voiceHighConfidence));
-  const [medConf, setMedConf] = React.useState(String(settings.voiceMediumConfidence));
-  const [fuzzyThreshold, setFuzzyThreshold] = React.useState(String(settings.voiceFuzzyThreshold));
 
   // Category modal
   const [catOpen, setCatOpen] = React.useState(false);
@@ -179,16 +177,16 @@ export function SettingsView({
     try {
       const res = await updateAppSettingsAction({
         defaultCurrency,
-        includePointsInLiquidity: includePoints,
-        voiceHighConfidence: Number(highConf),
-        voiceMediumConfidence: Number(medConf),
-        voiceFuzzyThreshold: Number(fuzzyThreshold),
+        includePointsInLiquidity: false,
+        voiceHighConfidence: settings.voiceHighConfidence,
+        voiceMediumConfidence: settings.voiceMediumConfidence,
+        voiceFuzzyThreshold: settings.voiceFuzzyThreshold,
       });
       if (!res.ok) {
         toast.error(res.errors.map((er) => er.message).join(" · "));
         return;
       }
-      toast.success("Preferencias de voz y liquidez guardadas");
+      toast.success("Moneda por defecto guardada");
     } finally {
       setSaving(false);
     }
@@ -253,6 +251,47 @@ export function SettingsView({
           Categorías y configuración
         </h1>
       </div>
+
+      {/* Demo User Profile Card */}
+      <Card>
+        <CardContent className="p-4 sm:p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4 min-w-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/demo-avatar.svg"
+              alt="Foto de perfil de David Hernández"
+              className="h-16 w-16 rounded-full ring-2 ring-primary/30 object-cover shrink-0 bg-muted"
+            />
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg font-bold tracking-tight truncate">David Hernández</h2>
+                <Badge variant="secondary" className="text-[11px]">
+                  Cuenta Demo
+                </Badge>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5 truncate">
+                  <Mail className="h-3.5 w-3.5 shrink-0" />
+                  david.hernandez@moni.hn
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="h-3.5 w-3.5 shrink-0" />
+                  Tegucigalpa, Honduras
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <Badge variant="outline" className="text-xs px-2.5 py-1">
+              Plan Personal
+            </Badge>
+            <Badge variant="info" className="text-xs px-2.5 py-1">
+              HNL / USD
+            </Badge>
+          </div>
+        </CardContent>
+      </Card>
 
       <Tabs defaultValue="general" className="space-y-4">
         <TabsList className="flex flex-wrap h-auto gap-1">
@@ -338,77 +377,28 @@ export function SettingsView({
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <form onSubmit={saveAppSettings} className="space-y-4">
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="set-curr">Moneda por defecto</Label>
-                    <Select
-                      value={defaultCurrency}
-                      onValueChange={(v) => setDefaultCurrency(v as Currency)}
-                    >
-                      <SelectTrigger id="set-curr">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="HNL">Lempiras (HNL)</SelectItem>
-                        <SelectItem value="USD">Dólares (USD)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="flex items-center justify-between rounded-xl border border-border p-3.5">
-                    <Label htmlFor="set-pts" className="text-sm font-medium cursor-pointer">
-                      Incluir puntos en liquidez
-                    </Label>
-                    <Switch
-                      id="set-pts"
-                      checked={includePoints}
-                      onCheckedChange={setIncludePoints}
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="set-high">Confianza alta (≥)</Label>
-                    <Input
-                      id="set-high"
-                      type="number"
-                      step="0.05"
-                      min="0.5"
-                      max="1"
-                      value={highConf}
-                      onChange={(e) => setHighConf(e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="set-med">Confianza media (≥)</Label>
-                    <Input
-                      id="set-med"
-                      type="number"
-                      step="0.05"
-                      min="0.1"
-                      max="0.9"
-                      value={medConf}
-                      onChange={(e) => setMedConf(e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="set-fuzzy">Umbral difuso alias</Label>
-                    <Input
-                      id="set-fuzzy"
-                      type="number"
-                      step="0.02"
-                      min="0.5"
-                      max="1"
-                      value={fuzzyThreshold}
-                      onChange={(e) => setFuzzyThreshold(e.target.value)}
-                    />
-                  </div>
+              <form
+                onSubmit={saveAppSettings}
+                className="flex flex-col gap-3 sm:flex-row sm:items-end max-w-md"
+              >
+                <div className="space-y-1.5 flex-1">
+                  <Label htmlFor="set-curr">Moneda por defecto</Label>
+                  <Select
+                    value={defaultCurrency}
+                    onValueChange={(v) => setDefaultCurrency(v as Currency)}
+                  >
+                    <SelectTrigger id="set-curr">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="HNL">Lempiras (HNL)</SelectItem>
+                      <SelectItem value="USD">Dólares (USD)</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <Button type="submit" disabled={saving}>
-                  Guardar preferencias
+                  Guardar
                 </Button>
               </form>
             </CardContent>

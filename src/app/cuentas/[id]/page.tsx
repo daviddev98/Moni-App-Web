@@ -15,8 +15,9 @@ export default async function AccountDetailPage({ params }: PageProps) {
   const deps = getMoniDeps();
   const today = deps.clock.today();
 
-  const [account, transactions, rateRes] = await Promise.all([
+  const [account, allAccounts, transactions, rateRes] = await Promise.all([
     deps.accounts.findById(id),
+    deps.accounts.list({ includeArchived: false }),
     deps.transactions.list(),
     obtenerTasaVigente(deps, today),
   ]);
@@ -24,6 +25,16 @@ export default async function AccountDetailPage({ params }: PageProps) {
   if (!account) {
     notFound();
   }
+
+  const orderedAccounts = allAccounts.some((a) => a.id === account.id)
+    ? allAccounts
+    : [account, ...allAccounts];
+  const navItems = orderedAccounts.map((a) => ({
+    id: a.id,
+    href: `/cuentas/${a.id}`,
+    label: a.name,
+  }));
+  const currentIndex = navItems.findIndex((item) => item.id === account.id);
 
   const balance = calculateAccountBalance(account, transactions, today);
   const accountTransactions = transactions
@@ -37,6 +48,8 @@ export default async function AccountDetailPage({ params }: PageProps) {
       transactions={accountTransactions}
       today={today}
       exchangeRateScaled={rateRes.ok ? rateRes.value.rateScaled : 254800}
+      navItems={navItems}
+      currentIndex={currentIndex}
     />
   );
 }

@@ -19,6 +19,10 @@ import {
 } from "@/app/actions/moni-actions";
 import { AccountCardSvg } from "@/components/accounts/account-card-svg";
 import { AccountFormDialog } from "@/components/accounts/account-form-dialog";
+import {
+  SwipeDetailNavigator,
+  type SwipeNavItem,
+} from "@/components/shared/swipe-detail-navigator";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,6 +42,8 @@ interface AccountDetailViewProps {
   readonly transactions: readonly Transaction[];
   readonly today: string;
   readonly exchangeRateScaled: number;
+  readonly navItems: readonly SwipeNavItem[];
+  readonly currentIndex: number;
 }
 
 export function AccountDetailView({
@@ -46,6 +52,8 @@ export function AccountDetailView({
   transactions,
   today,
   exchangeRateScaled,
+  navItems,
+  currentIndex,
 }: AccountDetailViewProps) {
   const router = useRouter();
   const [editOpen, setEditOpen] = React.useState(false);
@@ -98,6 +106,7 @@ export function AccountDetailView({
   }
 
   return (
+    <SwipeDetailNavigator items={navItems} currentIndex={currentIndex}>
     <div className="space-y-6">
       {/* Top Bar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -315,5 +324,6 @@ export function AccountDetailView({
         previewBalanceCents={balanceCents}
       />
     </div>
+    </SwipeDetailNavigator>
   );
 }

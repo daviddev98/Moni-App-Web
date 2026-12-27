@@ -208,7 +208,7 @@ export function AccountFormDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {ACCOUNT_TYPES.map((t) => (
+                  {ACCOUNT_TYPES.filter((t) => t !== "PUNTOS").map((t) => (
                     <SelectItem key={t} value={t}>
                       {ACCOUNT_TYPE_LABELS[t]}
                     </SelectItem>

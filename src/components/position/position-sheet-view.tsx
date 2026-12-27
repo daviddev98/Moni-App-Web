@@ -9,7 +9,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { Switch } from "@/components/ui/switch";
 import type { PositionSheet } from "@/domain/finance/position-sheet";
 import { cn, fmtDate, fmtDateShort, fmtMoney, fmtRate } from "@/lib/utils";
 
@@ -18,15 +17,13 @@ interface PositionSheetViewProps {
   readonly includePoints: boolean;
 }
 
-export function PositionSheetView({ sheet, includePoints }: PositionSheetViewProps) {
+export function PositionSheetView({ sheet }: PositionSheetViewProps) {
   const router = useRouter();
   const [targetDate, setTargetDate] = React.useState(sheet.targetDate);
-  const [pointsOn, setPointsOn] = React.useState(includePoints);
 
-  function updateQuery(nextTarget: string, nextPoints: boolean) {
+  function updateQuery(nextTarget: string) {
     const usp = new URLSearchParams();
     usp.set("targetDate", nextTarget);
-    usp.set("includePoints", nextPoints ? "true" : "false");
     router.push(`/posicion?${usp.toString()}`);
   }
 
@@ -36,7 +33,7 @@ export function PositionSheetView({ sheet, includePoints }: PositionSheetViewPro
         <div>
           <div className="flex items-center gap-2">
             <BookOpen className="h-6 w-6 text-primary" />
-            <h1 className="text-2xl font-bold tracking-tight">Hoja de posición</h1>
+            <h1 className="text-2xl font-bold tracking-tight">Balance general</h1>
           </div>
           <p className="text-sm text-muted-foreground mt-0.5">
             Corte al <strong className="text-foreground">{fmtDate(sheet.referenceDate)}</strong> ·
@@ -45,20 +42,6 @@ export function PositionSheetView({ sheet, includePoints }: PositionSheetViewPro
         </div>
 
         <div className="no-print flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5">
-            <Label htmlFor="pos-points" className="text-xs cursor-pointer">
-              Incluir puntos
-            </Label>
-            <Switch
-              id="pos-points"
-              checked={pointsOn}
-              onCheckedChange={(checked) => {
-                setPointsOn(checked);
-                updateQuery(targetDate, checked);
-              }}
-            />
-          </div>
-
           <div className="flex items-center gap-2">
             <Label htmlFor="pos-target" className="text-xs text-muted-foreground">
               Proyectar al:
@@ -71,7 +54,7 @@ export function PositionSheetView({ sheet, includePoints }: PositionSheetViewPro
               onChange={(e) => {
                 setTargetDate(e.target.value);
                 if (e.target.value >= sheet.referenceDate) {
-                  updateQuery(e.target.value, pointsOn);
+                  updateQuery(e.target.value);
                 }
               }}
               className="h-9 w-36 text-xs"
@@ -104,11 +87,6 @@ export function PositionSheetView({ sheet, includePoints }: PositionSheetViewPro
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="font-medium truncate">{acc.name}</span>
-                    {acc.type === "PUNTOS" && (
-                      <Badge variant="outline" className="text-[10px]">
-                        Puntos
-                      </Badge>
-                    )}
                     {acc.currency === "USD" && (
                       <Badge variant="secondary" className="text-[10px] tabular-nums">
                         {fmtMoney(acc.originalBalanceCents, "USD")}

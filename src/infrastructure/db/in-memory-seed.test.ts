@@ -19,7 +19,7 @@ describe("createSeededInMemoryMoniDeps (modo demo Vercel)", () => {
         obtenerDashboard(deps),
       ]);
 
-    expect(accounts).toHaveLength(6);
+    expect(accounts).toHaveLength(5);
     expect(cards).toHaveLength(5);
     expect(categories).toHaveLength(16);
     expect(transactions).toHaveLength(32);

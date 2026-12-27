@@ -205,3 +205,37 @@ model AuditLogEntry {
   hash         String
   createdAt    String
 }
+
+model SavingsGoal {
+  id                 String   @id
+  name               String
+  targetAmountCents  Int
+  currentAmountCents Int      @default(0)
+  currency           String   @default("HNL") // HNL | USD
+  targetDate         String?  // YYYY-MM-DD
+  linkedAccountId    String?
+  color              String   @default("#0ea5e9")
+  notes              String?
+  status             String   @default("ACTIVA") // ACTIVA | COMPLETADA | ARCHIVADA
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model CardFinancing {
+  id                String   @id
+  cardId            String
+  type              String   // INTRAFINANCIAMIENTO | EXTRAFINANCIAMIENTO
+  description       String
+  currency          String   @default("HNL") // HNL | USD
+  principalCents    Int
+  commissionCents   Int      @default(0)
+  installmentCents  Int
+  totalInstallments Int
+  paidInstallments  Int      @default(0)
+  startDate         String   // YYYY-MM-DD
+  status            String   @default("ACTIVO") // ACTIVO | PAGADO | CANCELADO
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([cardId])
+}

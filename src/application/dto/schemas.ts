@@ -194,3 +194,37 @@ export const confirmVoiceDraftSchema = z.object({
   includeInAvailable: z.boolean().default(false),
   recurrence: z.enum(["NINGUNA", "MENSUAL", "QUINCENAL"]).default("NINGUNA"),
 });
+
+export const createSavingsGoalSchema = z.object({
+  name: z.string().trim().min(1, "El nombre es obligatorio.").max(80),
+  targetAmountCents: z.number().int().positive("El monto objetivo debe ser mayor que cero."),
+  currentAmountCents: z.number().int().nonnegative().default(0),
+  currency: currencySchema,
+  targetDate: calendarDateSchema.nullable().optional(),
+  linkedAccountId: z.string().nullable().optional(),
+  color: z.string().trim().min(1).max(30).default("#0ea5e9"),
+  notes: z.string().trim().max(240).nullable().optional(),
+  status: z.enum(["ACTIVA", "COMPLETADA", "ARCHIVADA"]).optional(),
+});
+
+export const updateSavingsGoalSchema = createSavingsGoalSchema.partial().extend({
+  id: z.string().min(1),
+});
+
+export const contributeSavingsGoalSchema = z.object({
+  id: z.string().min(1),
+  deltaCents: z.number().int().refine((n) => n !== 0, "Ingresa un monto distinto de cero."),
+});
+
+export const createCardFinancingSchema = z.object({
+  cardId: z.string().min(1),
+  type: z.enum(["INTRAFINANCIAMIENTO", "EXTRAFINANCIAMIENTO"]),
+  description: z.string().trim().min(1, "La descripción es obligatoria.").max(160),
+  currency: currencySchema,
+  principalCents: z.number().int().positive("El monto a financiar debe ser mayor que cero."),
+  commissionCents: z.number().int().nonnegative().default(0),
+  installmentCents: z.number().int().positive("El valor de cuota debe ser mayor que cero."),
+  totalInstallments: z.number().int().min(1).max(120),
+  paidInstallments: z.number().int().min(0).max(120).default(0),
+  startDate: calendarDateSchema,
+});

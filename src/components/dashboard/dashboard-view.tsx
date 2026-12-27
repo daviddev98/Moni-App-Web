@@ -12,6 +12,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Landmark,
+  SlidersHorizontal,
 } from "lucide-react";
 import { toast } from "sonner";
 import { confirmPlannedAction } from "@/app/actions/moni-actions";
@@ -43,7 +44,7 @@ import {
 } from "@/domain/finance/period";
 import type { PlannedMovement } from "@/domain/finance/projection";
 import { decimalStringToCents } from "@/domain/shared/money";
-import { cn, fmtDate, fmtDateShort, fmtMoney, fmtRate, toDecimalString } from "@/lib/utils";
+import { cn, fmtDate, fmtMoney, toDecimalString } from "@/lib/utils";
 import { DashboardCharts } from "./dashboard-charts";
 
 interface DashboardViewProps {
@@ -62,6 +63,7 @@ const SHORTCUTS: readonly { readonly id: PeriodShortcut; readonly label: string 
 
 export function DashboardView({ data, accounts, cards }: DashboardViewProps) {
   const router = useRouter();
+  const [filtersOpen, setFiltersOpen] = React.useState(false);
   const [mode, setMode] = React.useState<"MONTH" | "RANGE">(data.period.mode);
   const [fromInput, setFromInput] = React.useState(data.period.from);
   const [toInput, setToInput] = React.useState(data.period.to);
@@ -201,181 +203,93 @@ export function DashboardView({ data, accounts, cards }: DashboardViewProps) {
   const { consolidation, aggregations, projection, cardReminders } = data;
 
   return (
-    <div className="dashboard-theme space-y-6">
-      {/* Page Header & Period Selector */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Período: <strong className="text-foreground">{data.period.label}</strong> · Tasa
-            vigente:{" "}
-            <Link
-              href="/configuracion"
-              className="underline decoration-dotted underline-offset-4 hover:text-primary font-medium tabular-nums"
+    <div className="dashboard-theme space-y-5">
+      {/* Compact Header with Month Switcher + Filter Modal Trigger */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
+
+        <div className="flex items-center justify-between gap-2 sm:justify-end">
+          <div className="flex items-center gap-1.5">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={handlePrevMonth}
+              aria-label="Mes anterior"
+              className="h-9 w-9 rounded-xl"
             >
-              L {fmtRate(consolidation.exchangeRateScaled, 4)}
-            </Link>{" "}
-            ({fmtDateShort(consolidation.exchangeRateDate)})
-          </p>
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <span className="min-w-32 text-center text-sm font-semibold px-1">
+              {data.period.label}
+            </span>
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={handleNextMonth}
+              aria-label="Mes siguiente"
+              className="h-9 w-9 rounded-xl"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setFiltersOpen(true)}
+            className="h-9 gap-1.5 rounded-xl"
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            <span>Filtrar</span>
+          </Button>
         </div>
       </div>
 
-      {/* Period Filter Bar */}
-      <Card>
-        <CardContent className="p-4 space-y-3">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <Tabs value={mode} onValueChange={(v) => setMode(v as "MONTH" | "RANGE")}>
-              <TabsList>
-                <TabsTrigger value="MONTH">Vista mensual</TabsTrigger>
-                <TabsTrigger value="RANGE">Rango de fechas</TabsTrigger>
-              </TabsList>
-            </Tabs>
-
-            {mode === "MONTH" ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={handlePrevMonth}
-                  aria-label="Mes anterior"
-                  className="h-9 w-9"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                <span className="min-w-36 text-center text-sm font-semibold">
-                  {data.period.label}
-                </span>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={handleNextMonth}
-                  aria-label="Mes siguiente"
-                  className="h-9 w-9"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-                <Button variant="ghost" size="sm" onClick={handleCurrentMonth}>
-                  Mes actual
-                </Button>
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-end gap-2">
-                <div className="space-y-1">
-                  <Label htmlFor="dash-from" className="text-xs">
-                    Desde
-                  </Label>
-                  <Input
-                    id="dash-from"
-                    type="date"
-                    value={fromInput}
-                    onChange={(e) => setFromInput(e.target.value)}
-                    className="h-9 w-36"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="dash-to" className="text-xs">
-                    Hasta
-                  </Label>
-                  <Input
-                    id="dash-to"
-                    type="date"
-                    value={toInput}
-                    onChange={(e) => setToInput(e.target.value)}
-                    className="h-9 w-36"
-                  />
-                </div>
-                <Button size="sm" onClick={applyCustomRange} className="h-9">
-                  Aplicar
-                </Button>
-              </div>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-border/60">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs text-muted-foreground mr-1">Atajos:</span>
-              {SHORTCUTS.map((s) => (
-                <Button
-                  key={s.id}
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  className="h-7 px-2.5 text-xs"
-                  onClick={() => applyShortcut(s.id)}
-                >
-                  {s.label}
-                </Button>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Label htmlFor="dash-target" className="text-xs text-muted-foreground whitespace-nowrap">
-                Proyectar al:
-              </Label>
-              <Input
-                id="dash-target"
-                type="date"
-                min={data.today}
-                value={targetDateInput}
-                onChange={(e) => applyTargetDate(e.target.value)}
-                className="h-8 w-36 text-xs"
-              />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Period Flow KPIs (3 columns) */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {/* 5. Ingresos del período */}
+      {/* Period Flow KPIs (Ingresos & Gastos side-by-side on mobile) */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {/* Ingresos del período */}
         <Card>
-          <CardHeader className="pb-1 flex flex-row items-center justify-between space-y-0">
-            <CardDescription className="text-xs font-medium uppercase tracking-wide">
-              Ingresos del período
+          <CardHeader className="p-3.5 pb-1 sm:p-6 sm:pb-1 flex flex-row items-center justify-between space-y-0">
+            <CardDescription className="text-[11px] sm:text-xs font-medium uppercase tracking-wide">
+              Ingresos
             </CardDescription>
-            <ArrowUpRight className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            <ArrowUpRight className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
           </CardHeader>
-          <CardContent>
-            <p className="text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+          <CardContent className="p-3.5 pt-1 sm:p-6 sm:pt-0">
+            <p className="text-lg sm:text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
               {fmtMoney(aggregations.totals.totalIncomeHnlCents, "HNL")}
             </p>
           </CardContent>
         </Card>
 
-        {/* 6. Gastos del período */}
+        {/* Gastos del período */}
         <Card>
-          <CardHeader className="pb-1 flex flex-row items-center justify-between space-y-0">
-            <CardDescription className="text-xs font-medium uppercase tracking-wide">
-              Gastos del período
+          <CardHeader className="p-3.5 pb-1 sm:p-6 sm:pb-1 flex flex-row items-center justify-between space-y-0">
+            <CardDescription className="text-[11px] sm:text-xs font-medium uppercase tracking-wide">
+              Gastos
             </CardDescription>
-            <ArrowDownRight className="h-4 w-4 text-destructive" />
+            <ArrowDownRight className="h-4 w-4 shrink-0 text-destructive" />
           </CardHeader>
-          <CardContent>
-            <p className="text-xl font-bold tabular-nums text-destructive">
+          <CardContent className="p-3.5 pt-1 sm:p-6 sm:pt-0">
+            <p className="text-lg sm:text-xl font-bold tabular-nums text-destructive">
               {fmtMoney(aggregations.totals.totalExpenseHnlCents, "HNL")}
             </p>
-            {aggregations.totals.internalMovementsCount > 0 && (
-              <p className="text-[11px] text-muted-foreground mt-1">
-                Excluye {fmtMoney(aggregations.totals.totalCardPaymentsHnlCents, "HNL")} en pagos de
-                tarjeta y {fmtMoney(aggregations.totals.totalTransfersHnlCents, "HNL")} en
-                transferencias
-              </p>
-            )}
           </CardContent>
         </Card>
 
-        {/* 7. Flujo neto del período */}
-        <Card>
-          <CardHeader className="pb-1 flex flex-row items-center justify-between space-y-0">
-            <CardDescription className="text-xs font-medium uppercase tracking-wide">
+        {/* Flujo neto del período */}
+        <Card className="col-span-2 sm:col-span-1">
+          <CardHeader className="p-3.5 pb-1 sm:p-6 sm:pb-1 flex flex-row items-center justify-between space-y-0">
+            <CardDescription className="text-[11px] sm:text-xs font-medium uppercase tracking-wide">
               Flujo neto del período
             </CardDescription>
-            <Landmark className="h-4 w-4 text-primary" />
+            <Landmark className="h-4 w-4 shrink-0 text-primary" />
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-3.5 pt-1 sm:p-6 sm:pt-0">
             <p
               className={cn(
-                "text-xl font-bold tabular-nums",
+                "text-lg sm:text-xl font-bold tabular-nums",
                 aggregations.totals.netCashFlowHnlCents < 0
                   ? "text-destructive"
                   : "text-emerald-600 dark:text-emerald-400"
@@ -386,6 +300,139 @@ export function DashboardView({ data, accounts, cards }: DashboardViewProps) {
           </CardContent>
         </Card>
       </div>
+
+      {/* Dashboard Filters Modal */}
+      <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Filtrar período</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <Tabs value={mode} onValueChange={(v) => setMode(v as "MONTH" | "RANGE")}>
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="MONTH">Vista mensual</TabsTrigger>
+                <TabsTrigger value="RANGE">Rango de fechas</TabsTrigger>
+              </TabsList>
+            </Tabs>
+
+            {mode === "MONTH" ? (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-border p-3">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={handlePrevMonth}
+                  aria-label="Mes anterior"
+                  className="h-9 w-9"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <span className="text-sm font-semibold">{data.period.label}</span>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={handleNextMonth}
+                  aria-label="Mes siguiente"
+                  className="h-9 w-9"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="dash-from" className="text-xs">
+                      Desde
+                    </Label>
+                    <Input
+                      id="dash-from"
+                      type="date"
+                      value={fromInput}
+                      onChange={(e) => setFromInput(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="dash-to" className="text-xs">
+                      Hasta
+                    </Label>
+                    <Input
+                      id="dash-to"
+                      type="date"
+                      value={toInput}
+                      onChange={(e) => setToInput(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  className="w-full"
+                  onClick={() => {
+                    applyCustomRange();
+                    setFiltersOpen(false);
+                  }}
+                >
+                  Aplicar rango
+                </Button>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <Label className="text-xs text-muted-foreground">Atajos rápidos</Label>
+              <div className="flex flex-wrap gap-1.5">
+                {SHORTCUTS.map((s) => (
+                  <Button
+                    key={s.id}
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="h-8 px-2.5 text-xs"
+                    onClick={() => {
+                      applyShortcut(s.id);
+                      setFiltersOpen(false);
+                    }}
+                  >
+                    {s.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5 pt-2 border-t border-border">
+              <Label htmlFor="dash-target" className="text-xs text-muted-foreground">
+                Proyectar al
+              </Label>
+              <Input
+                id="dash-target"
+                type="date"
+                min={data.today}
+                value={targetDateInput}
+                onChange={(e) => {
+                  applyTargetDate(e.target.value);
+                  setFiltersOpen(false);
+                }}
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                handleCurrentMonth();
+                setFiltersOpen(false);
+              }}
+            >
+              Mes actual
+            </Button>
+            <Button type="button" onClick={() => setFiltersOpen(false)}>
+              Listo
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* 4 Responsive Charts */}
       <DashboardCharts

@@ -269,41 +269,41 @@ export function ProjectionView({
         </div>
       </div>
 
-      {/* KPIs */}
+      {/* KPIs (2x2 on mobile, 4 cols on desktop) */}
       <div className="dashboard-theme space-y-6">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Card>
-          <CardHeader className="pb-1">
-            <CardDescription className="text-xs uppercase">Posición neta hoy</CardDescription>
+          <CardHeader className="p-3.5 pb-1 sm:p-6 sm:pb-1">
+            <CardDescription className="text-[11px] sm:text-xs uppercase">Posición neta hoy</CardDescription>
           </CardHeader>
-          <CardContent>
-            <p className="text-xl font-bold tabular-nums">
+          <CardContent className="p-3.5 pt-1 sm:p-6 sm:pt-0">
+            <p className="text-base sm:text-xl font-bold tabular-nums">
               {fmtMoney(projection.currentNetPositionHnlCents, "HNL")}
             </p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-1">
-            <CardDescription className="text-xs uppercase">Incluidos en disponible</CardDescription>
+          <CardHeader className="p-3.5 pb-1 sm:p-6 sm:pb-1">
+            <CardDescription className="text-[11px] sm:text-xs uppercase">Incluidos en disponible</CardDescription>
           </CardHeader>
-          <CardContent>
-            <p className="text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+          <CardContent className="p-3.5 pt-1 sm:p-6 sm:pt-0">
+            <p className="text-base sm:text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
               {fmtMoney(projection.includedInAvailableHnlCents, "HNL", { showSign: true })}
             </p>
           </CardContent>
         </Card>
 
         <Card className="border-primary/40 bg-accent/20">
-          <CardHeader className="pb-1">
-            <CardDescription className="text-xs uppercase">
+          <CardHeader className="p-3.5 pb-1 sm:p-6 sm:pb-1">
+            <CardDescription className="text-[11px] sm:text-xs uppercase">
               Proyectado al {fmtDateShort(projection.targetDate)}
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-3.5 pt-1 sm:p-6 sm:pt-0">
             <p
               className={cn(
-                "text-xl font-bold tabular-nums",
+                "text-base sm:text-xl font-bold tabular-nums",
                 projection.projectedNetPositionHnlCents < 0
                   ? "text-destructive"
                   : "text-emerald-600 dark:text-emerald-400"
@@ -315,19 +315,19 @@ export function ProjectionView({
         </Card>
 
         <Card>
-          <CardHeader className="pb-1">
-            <CardDescription className="text-xs uppercase">Punto más bajo</CardDescription>
+          <CardHeader className="p-3.5 pb-1 sm:p-6 sm:pb-1">
+            <CardDescription className="text-[11px] sm:text-xs uppercase">Punto más bajo</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-3.5 pt-1 sm:p-6 sm:pt-0">
             <p
               className={cn(
-                "text-xl font-bold tabular-nums",
+                "text-base sm:text-xl font-bold tabular-nums",
                 projection.lowestPoint.isNegative ? "text-destructive" : "text-foreground"
               )}
             >
               {fmtMoney(projection.lowestPoint.projectedNetPositionHnlCents, "HNL")}
             </p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[11px] sm:text-xs text-muted-foreground">
               el {fmtDate(projection.lowestPoint.date)}
             </p>
           </CardContent>

@@ -6,8 +6,10 @@ import {
   configureGlobalRemindersSchema,
   confirmPlannedMovementSchema,
   confirmVoiceDraftSchema,
+  contributeSavingsGoalSchema,
   createAccountSchema,
   createAdjustmentSchema,
+  createCardFinancingSchema,
   createCardPaymentSchema,
   createCategorySchema,
   createCreditCardSchema,
@@ -15,10 +17,12 @@ import {
   createExpenseSchema,
   createIncomeSchema,
   createPlannedMovementSchema,
+  createSavingsGoalSchema,
   createTransferSchema,
   updateAccountSchema,
   updateCategorySchema,
   updateCreditCardSchema,
+  updateSavingsGoalSchema,
   voidTransactionSchema,
 } from "@/application/dto/schemas";
 import {
@@ -27,6 +31,11 @@ import {
   crearCuenta,
 } from "@/application/use-cases/account-use-cases";
 import { verificarBitacora } from "@/application/use-cases/audit-use-cases";
+import {
+  crearFinanciamientoTarjeta,
+  eliminarFinanciamientoTarjeta,
+  registrarCuotaFinanciamiento,
+} from "@/application/use-cases/card-financing-use-cases";
 import {
   actualizarTarjeta,
   archivarTarjeta,
@@ -40,6 +49,12 @@ import {
   confirmarMovimientoProyectado,
   crearMovimientoProyectado,
 } from "@/application/use-cases/planned-use-cases";
+import {
+  abonarMetaAhorro,
+  actualizarMetaAhorro,
+  crearMetaAhorro,
+  eliminarMetaAhorro,
+} from "@/application/use-cases/savings-goal-use-cases";
 import {
   actualizarCategoria,
   actualizarConfiguracion,
@@ -332,4 +347,66 @@ export async function updateAppSettingsAction(patch: {
 export async function verifyAuditAction() {
   const result = await verificarBitacora(getMoniDeps());
   return { ok: true as const, data: result };
+}
+
+// --- SAVINGS GOALS ---
+
+export async function createSavingsGoalAction(input: unknown) {
+  const parsed = createSavingsGoalSchema.safeParse(input);
+  if (!parsed.success) return fromZodError(parsed.error);
+  const res = await crearMetaAhorro(getMoniDeps(), parsed.data);
+  if (!res.ok) return fromDomainErrors(res.error);
+  refreshAllViews();
+  return { ok: true as const, data: res.value };
+}
+
+export async function updateSavingsGoalAction(input: unknown) {
+  const parsed = updateSavingsGoalSchema.safeParse(input);
+  if (!parsed.success) return fromZodError(parsed.error);
+  const { id, ...patch } = parsed.data;
+  const res = await actualizarMetaAhorro(getMoniDeps(), id, patch);
+  if (!res.ok) return fromDomainErrors(res.error);
+  refreshAllViews();
+  return { ok: true as const, data: res.value };
+}
+
+export async function contributeSavingsGoalAction(input: unknown) {
+  const parsed = contributeSavingsGoalSchema.safeParse(input);
+  if (!parsed.success) return fromZodError(parsed.error);
+  const res = await abonarMetaAhorro(getMoniDeps(), parsed.data.id, parsed.data.deltaCents);
+  if (!res.ok) return fromDomainErrors(res.error);
+  refreshAllViews();
+  return { ok: true as const, data: res.value };
+}
+
+export async function deleteSavingsGoalAction(id: string) {
+  const res = await eliminarMetaAhorro(getMoniDeps(), id);
+  if (!res.ok) return fromDomainErrors(res.error);
+  refreshAllViews();
+  return { ok: true as const, data: res.value };
+}
+
+// --- CARD FINANCINGS (INTRA / EXTRA) ---
+
+export async function createCardFinancingAction(input: unknown) {
+  const parsed = createCardFinancingSchema.safeParse(input);
+  if (!parsed.success) return fromZodError(parsed.error);
+  const res = await crearFinanciamientoTarjeta(getMoniDeps(), parsed.data);
+  if (!res.ok) return fromDomainErrors(res.error);
+  refreshAllViews();
+  return { ok: true as const, data: res.value };
+}
+
+export async function payCardFinancingInstallmentAction(id: string) {
+  const res = await registrarCuotaFinanciamiento(getMoniDeps(), id);
+  if (!res.ok) return fromDomainErrors(res.error);
+  refreshAllViews();
+  return { ok: true as const, data: res.value };
+}
+
+export async function deleteCardFinancingAction(id: string) {
+  const res = await eliminarFinanciamientoTarjeta(getMoniDeps(), id);
+  if (!res.ok) return fromDomainErrors(res.error);
+  refreshAllViews();
+  return { ok: true as const, data: res.value };
 }

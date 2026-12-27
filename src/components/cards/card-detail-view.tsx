@@ -13,15 +13,25 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { archiveCardAction } from "@/app/actions/moni-actions";
+import { CardFinancingsSection } from "@/components/cards/card-financings-section";
 import { CardFormDialog } from "@/components/cards/card-form-dialog";
 import { CardReminderBadge } from "@/components/cards/card-reminder-badge";
 import { CreditCardSvg } from "@/components/cards/credit-card-svg";
 import { PayCardDialog } from "@/components/cards/pay-card-dialog";
+import {
+  SwipeDetailNavigator,
+  type SwipeNavItem,
+} from "@/components/shared/swipe-detail-navigator";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CARD_STYLE_LABELS, type Account } from "@/domain/finance/account";
+import {
+  calculateCardLimitImpact,
+  type CardFinancing,
+} from "@/domain/finance/card-financing";
 import type { CardReminderEvaluation, GlobalReminderConfig } from "@/domain/finance/card-reminders";
 import type { CreditCard } from "@/domain/finance/credit-card";
 import { TRANSACTION_TYPE_LABELS, type Transaction } from "@/domain/finance/transaction";
@@ -37,9 +47,12 @@ interface CardDetailViewProps {
   readonly accounts: readonly Account[];
   readonly allActiveCards: readonly CreditCard[];
   readonly transactions: readonly Transaction[];
+  readonly financings: readonly CardFinancing[];
   readonly globalReminders: GlobalReminderConfig;
   readonly today: string;
   readonly exchangeRateScaled: number;
+  readonly navItems: readonly SwipeNavItem[];
+  readonly currentIndex: number;
 }
 
 export function CardDetailView({
@@ -51,15 +64,29 @@ export function CardDetailView({
   accounts,
   allActiveCards,
   transactions,
+  financings,
   globalReminders,
   today,
   exchangeRateScaled,
+  navItems,
+  currentIndex,
 }: CardDetailViewProps) {
   const router = useRouter();
   const [editOpen, setEditOpen] = React.useState(false);
   const [payOpen, setPayOpen] = React.useState(false);
 
   const usdConv = convertUsdToHnlCents(debtUsdCents, exchangeRateScaled);
+  const limitImpact = React.useMemo(
+    () =>
+      calculateCardLimitImpact({
+        creditLimitHnlCents: card.creditLimitHnlCents,
+        creditLimitUsdCents: card.creditLimitUsdCents,
+        debtHnlCents,
+        debtUsdCents,
+        financings,
+      }),
+    [card.creditLimitHnlCents, card.creditLimitUsdCents, debtHnlCents, debtUsdCents, financings]
+  );
   const hnlTxs = React.useMemo(
     () => transactions.filter((t) => t.currency === "HNL"),
     [transactions]
@@ -80,6 +107,7 @@ export function CardDetailView({
   }
 
   return (
+    <SwipeDetailNavigator items={navItems} currentIndex={currentIndex}>
     <div className="space-y-6">
       {/* Top Bar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -182,6 +210,83 @@ export function CardDetailView({
             </Card>
           </div>
 
+          {(card.creditLimitHnlCents !== null || card.creditLimitUsdCents !== null) && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base">Límite disponible</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 text-xs">
+                {card.creditLimitHnlCents !== null && limitImpact.availableLimitHnlCents !== null && (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">Disponible L</span>
+                      <span className="font-bold text-sm tabular-nums text-emerald-600 dark:text-emerald-400">
+                        {fmtMoney(limitImpact.availableLimitHnlCents, "HNL")}
+                      </span>
+                    </div>
+                    <Progress
+                      value={
+                        card.creditLimitHnlCents > 0
+                          ? Math.min(
+                              100,
+                              Math.round(
+                                ((card.creditLimitHnlCents - limitImpact.availableLimitHnlCents) /
+                                  card.creditLimitHnlCents) *
+                                  100
+                              )
+                            )
+                          : 0
+                      }
+                      className="h-2"
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-muted-foreground tabular-nums">
+                      <span>Límite: {fmtMoney(card.creditLimitHnlCents, "HNL")}</span>
+                      {limitImpact.intraBlockedHnlCents > 0 && (
+                        <span className="text-amber-600 dark:text-amber-400">
+                          Intra: −{fmtMoney(limitImpact.intraBlockedHnlCents, "HNL")}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {card.creditLimitUsdCents !== null && limitImpact.availableLimitUsdCents !== null && (
+                  <div className="space-y-1.5 pt-2 border-t border-border">
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">Disponible $</span>
+                      <span className="font-bold text-sm tabular-nums text-emerald-600 dark:text-emerald-400">
+                        {fmtMoney(limitImpact.availableLimitUsdCents, "USD")}
+                      </span>
+                    </div>
+                    <Progress
+                      value={
+                        card.creditLimitUsdCents > 0
+                          ? Math.min(
+                              100,
+                              Math.round(
+                                ((card.creditLimitUsdCents - limitImpact.availableLimitUsdCents) /
+                                  card.creditLimitUsdCents) *
+                                  100
+                              )
+                            )
+                          : 0
+                      }
+                      className="h-2"
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-muted-foreground tabular-nums">
+                      <span>Límite: {fmtMoney(card.creditLimitUsdCents, "USD")}</span>
+                      {limitImpact.intraBlockedUsdCents > 0 && (
+                        <span className="text-amber-600 dark:text-amber-400">
+                          Intra: −{fmtMoney(limitImpact.intraBlockedUsdCents, "USD")}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Detalles de la tarjeta</CardTitle>
@@ -244,8 +349,10 @@ export function CardDetailView({
           </Card>
         </div>
 
-        {/* Right Column: Dual-Currency Movements */}
-        <div className="lg:col-span-7 xl:col-span-8">
+        {/* Right Column: Financings + Dual-Currency Movements */}
+        <div className="space-y-5 lg:col-span-7 xl:col-span-8">
+          <CardFinancingsSection cardId={card.id} financings={financings} today={today} />
+
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Movimientos</CardTitle>
@@ -359,5 +466,6 @@ export function CardDetailView({
         currentExchangeRateScaled={exchangeRateScaled}
       />
     </div>
+    </SwipeDetailNavigator>
   );
 }

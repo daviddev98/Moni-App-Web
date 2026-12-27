@@ -1,9 +1,11 @@
 import type { AuditLogEntry } from "@/application/ports/audit-log";
 import { DEFAULT_APP_SETTINGS, type AppSettings } from "@/application/ports/repositories";
 import { deduplicateAliases, type Account } from "@/domain/finance/account";
+import type { CardFinancing } from "@/domain/finance/card-financing";
 import type { Category } from "@/domain/finance/category";
 import type { CreditCard } from "@/domain/finance/credit-card";
 import type { PlannedMovement } from "@/domain/finance/projection";
+import type { SavingsGoal } from "@/domain/finance/savings-goal";
 import type { Transaction } from "@/domain/finance/transaction";
 import { addDays, parseCalendarDate, type CalendarDate } from "@/domain/shared/dates";
 import type { ExchangeRateRecord } from "@/domain/shared/exchange-rate";
@@ -17,6 +19,8 @@ export interface DemoSeedDataset {
   readonly categories: readonly Category[];
   readonly transactions: readonly Transaction[];
   readonly planned: readonly PlannedMovement[];
+  readonly savingsGoals: readonly SavingsGoal[];
+  readonly cardFinancings: readonly CardFinancing[];
   readonly auditEntries: readonly AuditLogEntry[];
 }
 
@@ -94,21 +98,6 @@ export function buildHondurasDemoSeedData(today: CalendarDate): DemoSeedDataset 
       bankLogo: null,
       archived: false,
       aliases: deduplicateAliases(["efe", "efectivo", "cash", "en mano", "billetera"]),
-    },
-    {
-      id: "acc-pts",
-      name: "Puntos BAC",
-      type: "PUNTOS",
-      institution: "BAC Credomatic",
-      currency: "HNL",
-      initialBalanceCents: 185000,
-      initialBalanceDate: baseStart,
-      includeInLiquidity: true,
-      color: "#d97706",
-      cardNetwork: "AMEX",
-      bankLogo: "/banks/bac.png",
-      archived: false,
-      aliases: deduplicateAliases(["pts bac", "puntos", "puntos bac"]),
     },
     {
       id: "acc-usd",
@@ -525,6 +514,76 @@ export function buildHondurasDemoSeedData(today: CalendarDate): DemoSeedDataset 
     seq += 1;
   }
 
+  const savingsGoals: SavingsGoal[] = [
+    {
+      id: "goal-emergencia",
+      name: "Fondo de emergencia",
+      targetAmountCents: 6000000, // L 60,000.00
+      currentAmountCents: 3850000, // L 38,500.00
+      currency: "HNL",
+      targetDate: addDays(today, 180),
+      linkedAccountId: "acc-bac",
+      color: "#0ea5e9",
+      notes: "3 meses de gastos fijos",
+      status: "ACTIVA",
+    },
+    {
+      id: "goal-roatan",
+      name: "Viaje a Roatán",
+      targetAmountCents: 120000, // $ 1,200.00
+      currentAmountCents: 68000, // $ 680.00
+      currency: "USD",
+      targetDate: addDays(today, 110),
+      linkedAccountId: "acc-usd",
+      color: "#059669",
+      notes: "Vuelos y hospedaje",
+      status: "ACTIVA",
+    },
+    {
+      id: "goal-vehiculo",
+      name: "Mantenimiento vehículo",
+      targetAmountCents: 1500000, // L 15,000.00
+      currentAmountCents: 1500000, // L 15,000.00
+      currency: "HNL",
+      targetDate: addDays(today, -5),
+      linkedAccountId: "acc-bp",
+      color: "#7c3aed",
+      notes: "Llantas y servicio mayor",
+      status: "COMPLETADA",
+    },
+  ];
+
+  const cardFinancings: CardFinancing[] = [
+    {
+      id: "fin-bac1-intra",
+      cardId: "card-bac1",
+      type: "INTRAFINANCIAMIENTO",
+      description: "Laptop de trabajo (12 cuotas 0%)",
+      currency: "HNL",
+      principalCents: 2400000, // L 24,000.00
+      commissionCents: 60000, // L 600.00
+      installmentCents: 205000, // L 2,050.00/mes
+      totalInstallments: 12,
+      paidInstallments: 4,
+      startDate: addDays(today, -120),
+      status: "ACTIVO",
+    },
+    {
+      id: "fin-bac1-extra",
+      cardId: "card-bac1",
+      type: "EXTRAFINANCIAMIENTO",
+      description: "Remodelación oficina en casa",
+      currency: "HNL",
+      principalCents: 4500000, // L 45,000.00
+      commissionCents: 135000, // L 1,350.00
+      installmentCents: 242500, // L 2,425.00/mes
+      totalInstallments: 24,
+      paidInstallments: 3,
+      startDate: addDays(today, -90),
+      status: "ACTIVO",
+    },
+  ];
+
   return {
     settings: DEFAULT_APP_SETTINGS,
     exchangeRates,
@@ -533,6 +592,8 @@ export function buildHondurasDemoSeedData(today: CalendarDate): DemoSeedDataset 
     categories,
     transactions,
     planned,
+    savingsGoals,
+    cardFinancings,
     auditEntries,
   };
 }

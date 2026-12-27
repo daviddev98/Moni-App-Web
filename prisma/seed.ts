@@ -111,18 +111,6 @@ async function main() {
       aliases: ["efe", "efectivo", "cash", "en mano", "billetera"],
     },
     {
-      id: "acc-pts",
-      name: "Puntos BAC",
-      type: "PUNTOS",
-      institution: "BAC Credomatic",
-      currency: "HNL",
-      initialBalanceCents: 185000, // L 1,850.00
-      initialBalanceDate: baseStart,
-      includeInLiquidity: true,
-      color: "#d97706",
-      aliases: ["pts bac", "puntos", "puntos bac"],
-    },
-    {
       id: "acc-usd",
       name: "Ahorro USD BAC",
       type: "AHORRO",

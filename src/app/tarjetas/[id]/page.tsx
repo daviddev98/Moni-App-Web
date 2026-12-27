@@ -17,14 +17,16 @@ export default async function CardDetailPage({ params }: PageProps) {
   const deps = getMoniDeps();
   const today = deps.clock.today();
 
-  const [card, allActiveCards, accounts, transactions, rateRes, settings] = await Promise.all([
-    deps.cards.findById(id),
-    deps.cards.list({ includeArchived: false }),
-    deps.accounts.list({ includeArchived: false }),
-    deps.transactions.list(),
-    obtenerTasaVigente(deps, today),
-    deps.settings.getSettings(),
-  ]);
+  const [card, allActiveCards, accounts, transactions, financings, rateRes, settings] =
+    await Promise.all([
+      deps.cards.findById(id),
+      deps.cards.list({ includeArchived: false }),
+      deps.accounts.list({ includeArchived: false }),
+      deps.transactions.list(),
+      deps.cardFinancings.listByCard(id),
+      obtenerTasaVigente(deps, today),
+      deps.settings.getSettings(),
+    ]);
 
   if (!card) {
     notFound();
@@ -46,6 +48,16 @@ export default async function CardDetailPage({ params }: PageProps) {
     settings.globalReminders
   );
 
+  const orderedCards = allActiveCards.some((c) => c.id === card.id)
+    ? allActiveCards
+    : [card, ...allActiveCards];
+  const navItems = orderedCards.map((c) => ({
+    id: c.id,
+    href: `/tarjetas/${c.id}`,
+    label: c.name,
+  }));
+  const currentIndex = navItems.findIndex((item) => item.id === card.id);
+
   const cardTransactions = transactions
     .filter((tx) => tx.sourceCardId === card.id || tx.destinationCardId === card.id)
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
@@ -60,9 +72,12 @@ export default async function CardDetailPage({ params }: PageProps) {
       accounts={accounts}
       allActiveCards={allActiveCards}
       transactions={cardTransactions}
+      financings={financings}
       globalReminders={settings.globalReminders}
       today={today}
       exchangeRateScaled={exchangeRateScaled}
+      navItems={navItems}
+      currentIndex={currentIndex}
     />
   );
 }

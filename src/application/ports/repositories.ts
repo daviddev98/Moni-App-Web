@@ -1,8 +1,10 @@
 import type { Account } from "@/domain/finance/account";
+import type { CardFinancing } from "@/domain/finance/card-financing";
 import type { GlobalReminderConfig } from "@/domain/finance/card-reminders";
 import type { Category } from "@/domain/finance/category";
 import type { CreditCard } from "@/domain/finance/credit-card";
 import type { PlannedMovement } from "@/domain/finance/projection";
+import type { SavingsGoal } from "@/domain/finance/savings-goal";
 import type {
   Transaction,
   TransactionOrigin,
@@ -102,12 +104,31 @@ export interface AppSettingsRepository {
   saveSettings(settings: AppSettings): Promise<AppSettings>;
 }
 
+export interface SavingsGoalRepository {
+  list(): Promise<SavingsGoal[]>;
+  findById(id: string): Promise<SavingsGoal | null>;
+  save(goal: SavingsGoal): Promise<SavingsGoal>;
+  update(goal: SavingsGoal): Promise<SavingsGoal>;
+  delete(id: string): Promise<void>;
+}
+
+export interface CardFinancingRepository {
+  listByCard(cardId: string): Promise<CardFinancing[]>;
+  listAll(): Promise<CardFinancing[]>;
+  findById(id: string): Promise<CardFinancing | null>;
+  save(financing: CardFinancing): Promise<CardFinancing>;
+  update(financing: CardFinancing): Promise<CardFinancing>;
+  delete(id: string): Promise<void>;
+}
+
 export interface MoniAppDeps {
   readonly accounts: AccountRepository;
   readonly cards: CreditCardRepository;
   readonly categories: CategoryRepository;
   readonly transactions: TransactionRepository;
   readonly planned: PlannedMovementRepository;
+  readonly savingsGoals: SavingsGoalRepository;
+  readonly cardFinancings: CardFinancingRepository;
   readonly exchangeRates: ExchangeRateRepository;
   readonly settings: AppSettingsRepository;
   readonly audit: AuditLogRepository;

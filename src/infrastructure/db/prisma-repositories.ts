@@ -12,11 +12,13 @@ import {
   type AccountRepository,
   type AppSettings,
   type AppSettingsRepository,
+  type CardFinancingRepository,
   type CategoryRepository,
   type CreditCardRepository,
   type ExchangeRateRepository,
   type MoniAppDeps,
   type PlannedMovementRepository,
+  type SavingsGoalRepository,
   type TransactionFilter,
   type TransactionRepository,
 } from "@/application/ports/repositories";
@@ -27,6 +29,11 @@ import {
   type Account,
   type AccountType,
 } from "@/domain/finance/account";
+import type {
+  CardFinancing,
+  CardFinancingStatus,
+  CardFinancingType,
+} from "@/domain/finance/card-financing";
 import type { Category, CategoryKind } from "@/domain/finance/category";
 import type { CreditCard } from "@/domain/finance/credit-card";
 import type {
@@ -35,6 +42,7 @@ import type {
   PlannedMovementType,
 } from "@/domain/finance/projection";
 import type { RecurrenceFrequency } from "@/domain/finance/recurrence";
+import type { SavingsGoal, SavingsGoalStatus } from "@/domain/finance/savings-goal";
 import type {
   AdjustmentDirection,
   Transaction,
@@ -56,6 +64,8 @@ type TxRow = Prisma.TransactionGetPayload<Record<string, never>>;
 type PlannedRow = Prisma.PlannedMovementGetPayload<Record<string, never>>;
 type RateRow = Prisma.ExchangeRateGetPayload<Record<string, never>>;
 type AuditRow = Prisma.AuditLogEntryGetPayload<Record<string, never>>;
+type SavingsGoalRow = Prisma.SavingsGoalGetPayload<Record<string, never>>;
+type CardFinancingRow = Prisma.CardFinancingGetPayload<Record<string, never>>;
 
 function mapAccount(row: AccountRow): Account {
   return {
@@ -207,6 +217,38 @@ function mapAudit(row: AuditRow): AuditLogEntry {
     previousHash: row.previousHash,
     hash: row.hash,
     createdAt: row.createdAt,
+  };
+}
+
+function mapSavingsGoal(row: SavingsGoalRow): SavingsGoal {
+  return {
+    id: row.id,
+    name: row.name,
+    targetAmountCents: row.targetAmountCents,
+    currentAmountCents: row.currentAmountCents,
+    currency: row.currency as Currency,
+    targetDate: row.targetDate,
+    linkedAccountId: row.linkedAccountId,
+    color: row.color,
+    notes: row.notes,
+    status: row.status as SavingsGoalStatus,
+  };
+}
+
+function mapCardFinancing(row: CardFinancingRow): CardFinancing {
+  return {
+    id: row.id,
+    cardId: row.cardId,
+    type: row.type as CardFinancingType,
+    description: row.description,
+    currency: row.currency as Currency,
+    principalCents: row.principalCents,
+    commissionCents: row.commissionCents,
+    installmentCents: row.installmentCents,
+    totalInstallments: row.totalInstallments,
+    paidInstallments: row.paidInstallments,
+    startDate: row.startDate,
+    status: row.status as CardFinancingStatus,
   };
 }
 
@@ -713,12 +755,124 @@ export function createPrismaMoniDeps(client: PrismaClient = getPrismaClient()): 
     },
   };
 
+  const savingsGoals: SavingsGoalRepository = {
+    async list() {
+      const rows = await client.savingsGoal.findMany({
+        orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+      });
+      return rows.map(mapSavingsGoal);
+    },
+    async findById(id) {
+      const row = await client.savingsGoal.findUnique({ where: { id } });
+      return row ? mapSavingsGoal(row) : null;
+    },
+    async save(goal) {
+      const row = await client.savingsGoal.create({
+        data: {
+          id: goal.id,
+          name: goal.name,
+          targetAmountCents: goal.targetAmountCents,
+          currentAmountCents: goal.currentAmountCents,
+          currency: goal.currency,
+          targetDate: goal.targetDate,
+          linkedAccountId: goal.linkedAccountId,
+          color: goal.color,
+          notes: goal.notes,
+          status: goal.status,
+        },
+      });
+      return mapSavingsGoal(row);
+    },
+    async update(goal) {
+      const row = await client.savingsGoal.update({
+        where: { id: goal.id },
+        data: {
+          name: goal.name,
+          targetAmountCents: goal.targetAmountCents,
+          currentAmountCents: goal.currentAmountCents,
+          currency: goal.currency,
+          targetDate: goal.targetDate,
+          linkedAccountId: goal.linkedAccountId,
+          color: goal.color,
+          notes: goal.notes,
+          status: goal.status,
+        },
+      });
+      return mapSavingsGoal(row);
+    },
+    async delete(id) {
+      await client.savingsGoal.delete({ where: { id } });
+    },
+  };
+
+  const cardFinancings: CardFinancingRepository = {
+    async listByCard(cardId) {
+      const rows = await client.cardFinancing.findMany({
+        where: { cardId },
+        orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+      });
+      return rows.map(mapCardFinancing);
+    },
+    async listAll() {
+      const rows = await client.cardFinancing.findMany({
+        orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+      });
+      return rows.map(mapCardFinancing);
+    },
+    async findById(id) {
+      const row = await client.cardFinancing.findUnique({ where: { id } });
+      return row ? mapCardFinancing(row) : null;
+    },
+    async save(f) {
+      const row = await client.cardFinancing.create({
+        data: {
+          id: f.id,
+          cardId: f.cardId,
+          type: f.type,
+          description: f.description,
+          currency: f.currency,
+          principalCents: f.principalCents,
+          commissionCents: f.commissionCents,
+          installmentCents: f.installmentCents,
+          totalInstallments: f.totalInstallments,
+          paidInstallments: f.paidInstallments,
+          startDate: f.startDate,
+          status: f.status,
+        },
+      });
+      return mapCardFinancing(row);
+    },
+    async update(f) {
+      const row = await client.cardFinancing.update({
+        where: { id: f.id },
+        data: {
+          type: f.type,
+          description: f.description,
+          currency: f.currency,
+          principalCents: f.principalCents,
+          commissionCents: f.commissionCents,
+          installmentCents: f.installmentCents,
+          totalInstallments: f.totalInstallments,
+          paidInstallments: f.paidInstallments,
+          startDate: f.startDate,
+          status: f.status,
+        },
+      });
+      return mapCardFinancing(row);
+    },
+    async delete(id) {
+      await client.cardFinancing.delete({ where: { id } });
+    },
+  };
+
   return {
     accounts,
     cards,
     categories,
     transactions,
     planned,
+    savingsGoals,
+    cardFinancings,
     exchangeRates,
     settings,
     audit,

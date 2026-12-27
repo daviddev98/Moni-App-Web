@@ -12,7 +12,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
-  ShieldCheck,
+  Target,
   TrendingUp,
   Wallet,
 } from "lucide-react";
@@ -74,7 +74,7 @@ export function AppShell({
 
   const navItems: readonly NavItem[] = [
     { href: "/", label: "Dashboard", shortLabel: "Inicio", icon: LayoutDashboard },
-    { href: "/posicion", label: "Hoja de posición", shortLabel: "Posición", icon: BookOpen },
+    { href: "/posicion", label: "Balance general", shortLabel: "Balance", icon: BookOpen },
     { href: "/movimientos", label: "Movimientos", shortLabel: "Movs", icon: ArrowLeftRight },
     {
       href: "/cuentas",
@@ -84,8 +84,8 @@ export function AppShell({
       badgeCount: urgentCount,
     },
     { href: "/proyeccion", label: "Proyección", shortLabel: "Proyección", icon: TrendingUp },
+    { href: "/metas", label: "Metas de ahorro", shortLabel: "Metas", icon: Target },
     { href: "/configuracion", label: "Categorías y Config.", shortLabel: "Config", icon: Settings },
-    { href: "/auditoria", label: "Bitácora", shortLabel: "Auditoría", icon: ShieldCheck },
   ];
 
   // Keyboard shortcut Alt+V to open voice entry quickly
@@ -308,10 +308,10 @@ export function AppShell({
 
               <div className="grid grid-cols-2 gap-2.5 pt-2">
                 {[
-                  { href: "/posicion", label: "Hoja de posición", icon: BookOpen },
+                  { href: "/posicion", label: "Balance general", icon: BookOpen },
                   { href: "/cuentas", label: "Cuentas y tarjetas", icon: Wallet },
+                  { href: "/metas", label: "Metas de ahorro", icon: Target },
                   { href: "/configuracion", label: "Configuración", icon: Settings },
-                  { href: "/auditoria", label: "Bitácora", icon: ShieldCheck },
                 ].map((item) => {
                   const Icon = item.icon;
                   return (

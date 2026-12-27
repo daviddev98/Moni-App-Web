@@ -1,14 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { CreditCard as CardIcon, Plus, Wallet } from "lucide-react";
+import { Plus, Wallet } from "lucide-react";
 import { AccountCardSvg } from "@/components/accounts/account-card-svg";
-import { AccountFormDialog } from "@/components/accounts/account-form-dialog";
 import type { AccountWithBalance } from "@/components/accounts/accounts-view";
-import { CardFormDialog } from "@/components/cards/card-form-dialog";
+import { ProductFormDialog } from "@/components/accounts/product-form-dialog";
 import type { CardOverviewItem } from "@/components/cards/cards-view";
 import { CreditCardSvg } from "@/components/cards/credit-card-svg";
-import { PayCardDialog } from "@/components/cards/pay-card-dialog";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -35,9 +33,7 @@ export function WalletUnifiedView({
 }: WalletUnifiedViewProps) {
   const [tab, setTab] = React.useState<WalletFilterTab>(initialTab);
   const [showArchived, setShowArchived] = React.useState(false);
-  const [accountFormOpen, setAccountFormOpen] = React.useState(false);
-  const [cardFormOpen, setCardFormOpen] = React.useState(false);
-  const [payOpen, setPayOpen] = React.useState(false);
+  const [productFormOpen, setProductFormOpen] = React.useState(false);
 
   React.useEffect(() => {
     setTab(initialTab);
@@ -49,44 +45,19 @@ export function WalletUnifiedView({
   const showAccounts = tab === "todas" || tab === "cuentas";
   const showCards = tab === "todas" || tab === "tarjetas";
 
-  const activeAccounts = accountItems
-    .filter((i) => !i.account.archived)
-    .map((i) => i.account);
-  const activeCards = cardItems.filter((i) => !i.card.archived).map((i) => i.card);
-
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
           <Wallet className="h-6 w-6 text-primary" />
           Cuentas y tarjetas
         </h1>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setPayOpen(true)}
-            className="gap-1.5"
-          >
-            <CardIcon className="h-4 w-4" />
-            Pagar tarjeta
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setCardFormOpen(true)}
-            className="gap-1.5"
-          >
-            <Plus className="h-4 w-4" />
-            Nueva tarjeta
-          </Button>
-          <Button size="sm" onClick={() => setAccountFormOpen(true)} className="gap-1.5">
-            <Plus className="h-4 w-4" />
-            Nueva cuenta
-          </Button>
-        </div>
+        <Button onClick={() => setProductFormOpen(true)} className="gap-1.5 self-start sm:self-auto">
+          <Plus className="h-4 w-4" />
+          Nuevo producto
+        </Button>
       </div>
 
       {/* Filter Bar */}
@@ -161,34 +132,13 @@ export function WalletUnifiedView({
           )}
       </div>
 
-      {/* Modals */}
-      <AccountFormDialog
-        open={accountFormOpen}
-        onOpenChange={setAccountFormOpen}
-        editing={null}
-        today={today}
-        exchangeRateScaled={exchangeRateScaled}
-      />
-
-      <CardFormDialog
-        open={cardFormOpen}
-        onOpenChange={setCardFormOpen}
-        editing={null}
+      <ProductFormDialog
+        open={productFormOpen}
+        onOpenChange={setProductFormOpen}
+        defaultKind={tab === "tarjetas" ? "TARJETA" : "CUENTA"}
         globalReminders={globalReminders}
         today={today}
         exchangeRateScaled={exchangeRateScaled}
-      />
-
-      <PayCardDialog
-        open={payOpen}
-        onOpenChange={setPayOpen}
-        accounts={activeAccounts}
-        cards={activeCards}
-        defaultCardId={activeCards[0]?.id ?? null}
-        defaultCurrency="HNL"
-        defaultAmountCents={null}
-        today={today}
-        currentExchangeRateScaled={exchangeRateScaled}
       />
     </div>
   );

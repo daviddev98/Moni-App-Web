@@ -6,19 +6,23 @@ import {
   type AccountRepository,
   type AppSettings,
   type AppSettingsRepository,
+  type CardFinancingRepository,
   type CategoryRepository,
   type CreditCardRepository,
   type ExchangeRateRepository,
   type MoniAppDeps,
   type PlannedMovementRepository,
+  type SavingsGoalRepository,
   type TransactionFilter,
   type TransactionRepository,
 } from "@/application/ports/repositories";
 import type { VoiceCommandParserAdapter } from "@/application/ports/voice-command-parser";
 import type { Account } from "@/domain/finance/account";
+import type { CardFinancing } from "@/domain/finance/card-financing";
 import type { Category } from "@/domain/finance/category";
 import type { CreditCard } from "@/domain/finance/credit-card";
 import type { PlannedMovement } from "@/domain/finance/projection";
+import type { SavingsGoal } from "@/domain/finance/savings-goal";
 import type { Transaction } from "@/domain/finance/transaction";
 import type { CalendarDate } from "@/domain/shared/dates";
 import type { ExchangeRateRecord } from "@/domain/shared/exchange-rate";
@@ -64,6 +68,8 @@ export function createInMemoryMoniDeps(options?: {
   const categoriesMap = new Map<string, Category>();
   const transactionsMap = new Map<string, Transaction>();
   const plannedMap = new Map<string, PlannedMovement>();
+  const savingsGoalsMap = new Map<string, SavingsGoal>();
+  const financingsMap = new Map<string, CardFinancing>();
   const ratesList: ExchangeRateRecord[] = [];
   let appSettings: AppSettings = { ...DEFAULT_APP_SETTINGS };
   const auditStore = new InMemoryAuditLogRepository();
@@ -201,12 +207,57 @@ export function createInMemoryMoniDeps(options?: {
     },
   };
 
+  const savingsGoals: SavingsGoalRepository = {
+    async list() {
+      return Array.from(savingsGoalsMap.values());
+    },
+    async findById(id) {
+      return savingsGoalsMap.get(id) ?? null;
+    },
+    async save(goal) {
+      savingsGoalsMap.set(goal.id, goal);
+      return goal;
+    },
+    async update(goal) {
+      savingsGoalsMap.set(goal.id, goal);
+      return goal;
+    },
+    async delete(id) {
+      savingsGoalsMap.delete(id);
+    },
+  };
+
+  const cardFinancings: CardFinancingRepository = {
+    async listByCard(cardId) {
+      return Array.from(financingsMap.values()).filter((f) => f.cardId === cardId);
+    },
+    async listAll() {
+      return Array.from(financingsMap.values());
+    },
+    async findById(id) {
+      return financingsMap.get(id) ?? null;
+    },
+    async save(financing) {
+      financingsMap.set(financing.id, financing);
+      return financing;
+    },
+    async update(financing) {
+      financingsMap.set(financing.id, financing);
+      return financing;
+    },
+    async delete(id) {
+      financingsMap.delete(id);
+    },
+  };
+
   return {
     accounts,
     cards,
     categories,
     transactions,
     planned,
+    savingsGoals,
+    cardFinancings,
     exchangeRates,
     settings,
     audit: auditStore,
@@ -239,6 +290,8 @@ export function createSeededInMemoryMoniDeps(options?: {
   for (const cat of seed.categories) void deps.categories.save(cat);
   for (const tx of seed.transactions) void deps.transactions.save(tx);
   for (const pm of seed.planned) void deps.planned.save(pm);
+  for (const goal of seed.savingsGoals) void deps.savingsGoals.save(goal);
+  for (const fin of seed.cardFinancings) void deps.cardFinancings.save(fin);
   for (const aud of seed.auditEntries) deps.auditStore.entries.push(aud);
 
   return deps;
