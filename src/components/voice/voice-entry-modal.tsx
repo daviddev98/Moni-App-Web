@@ -528,7 +528,7 @@ export function VoiceEntryModal({
 
               <TabsContent value="mic" className="space-y-4 pt-2">
                 {geminiEnabled ? (
-                  <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-neutral-950/95 px-6 py-7 text-center space-y-3 text-white">
+                  <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-muted/25 px-6 py-7 text-center space-y-3 text-foreground">
                     <SignalOrb
                       state={orbState}
                       size={172}
@@ -539,12 +539,12 @@ export function VoiceEntryModal({
                       }
                     />
 
-                    <p className="text-sm font-medium text-white/90">
+                    <p className="text-sm font-medium text-foreground">
                       {parsing
                         ? "Procesando..."
                         : recorder.recording
-                          ? `Escuchando (${formatDuration(recorder.durationMs)}) · Toca para enviar`
-                          : "Toca el orbe para hablar"}
+                          ? `Escuchando (${formatDuration(recorder.durationMs)})`
+                          : "Toca para hablar"}
                     </p>
                   </div>
                 ) : !speech.supported ? (
@@ -556,7 +556,7 @@ export function VoiceEntryModal({
                     </AlertDescription>
                   </Alert>
                 ) : (
-                  <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-neutral-950/95 px-6 py-7 text-center space-y-4 text-white">
+                  <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-muted/25 px-6 py-7 text-center space-y-4 text-foreground">
                     <div className="w-full flex items-center justify-end gap-2 text-xs">
                       <Select
                         value={speech.selectedLocale}
@@ -564,7 +564,7 @@ export function VoiceEntryModal({
                         disabled={speech.listening || speech.retrying}
                       >
                         <SelectTrigger
-                          className="h-7 w-36 text-xs bg-white/10 border-white/15 text-white"
+                          className="h-7 w-36 text-xs"
                           aria-label="Idioma de dictado"
                         >
                           <SelectValue />
@@ -590,16 +590,16 @@ export function VoiceEntryModal({
                       ariaLabel={speech.listening ? "Detener dictado" : "Comenzar a dictar"}
                     />
 
-                    <p className="text-sm font-medium text-white/90">
+                    <p className="text-sm font-medium text-foreground">
                       {parsing
                         ? "Procesando..."
                         : speech.listening
                           ? "Escuchando..."
-                          : "Toca el orbe para hablar"}
+                          : "Toca para hablar"}
                     </p>
 
                     {(speech.interimTranscript || speech.finalTranscript) && (
-                      <div className="w-full rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-left text-white/90">
+                      <div className="w-full rounded-xl border border-border bg-card p-3 text-sm text-left text-foreground">
                         {speech.interimTranscript || speech.finalTranscript}
                       </div>
                     )}
@@ -738,30 +738,6 @@ export function VoiceEntryModal({
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     Volver a dictar
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="h-8 px-2.5 text-xs gap-1"
-                    onClick={() =>
-                      speaker.speaking
-                        ? speaker.stop()
-                        : void speaker.speak(agentMessage, { preferGemini: geminiEnabled })
-                    }
-                    aria-label={speaker.speaking ? "Detener voz" : "Escuchar"}
-                  >
-                    {speaker.speaking ? (
-                      <>
-                        <Square className="h-3 w-3 fill-current" />
-                        Detener
-                      </>
-                    ) : (
-                      <>
-                        <Volume2 className="h-3.5 w-3.5" />
-                        Escuchar
-                      </>
-                    )}
                   </Button>
                   <Button
                     type="button"

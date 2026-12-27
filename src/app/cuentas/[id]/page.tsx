@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { obtenerTasaVigente } from "@/application/use-cases/settings-use-cases";
 import { AccountDetailView } from "@/components/accounts/account-detail-view";
-import { calculateAccountBalance } from "@/domain/finance/balance-calculator";
+import { calculateAllAccountBalances } from "@/domain/finance/balance-calculator";
 import { getMoniDeps } from "@/infrastructure/db/prisma-repositories";
 
 export const dynamic = "force-dynamic";
@@ -29,14 +29,16 @@ export default async function AccountDetailPage({ params }: PageProps) {
   const orderedAccounts = allAccounts.some((a) => a.id === account.id)
     ? allAccounts
     : [account, ...allAccounts];
-  const navItems = orderedAccounts.map((a) => ({
-    id: a.id,
-    href: `/cuentas/${a.id}`,
-    label: a.name,
-  }));
-  const currentIndex = navItems.findIndex((item) => item.id === account.id);
 
-  const balance = calculateAccountBalance(account, transactions, today);
+  const balancesMap = calculateAllAccountBalances(orderedAccounts, transactions, today);
+  const carouselAccounts = orderedAccounts.map((acc) => ({
+    account: acc,
+    balanceCents: balancesMap.get(acc.id)?.balanceCents ?? acc.initialBalanceCents,
+  }));
+  const currentIndex = carouselAccounts.findIndex((item) => item.account.id === account.id);
+  const currentBalanceCents =
+    balancesMap.get(account.id)?.balanceCents ?? account.initialBalanceCents;
+
   const accountTransactions = transactions
     .filter((tx) => tx.sourceAccountId === account.id || tx.destinationAccountId === account.id)
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
@@ -44,11 +46,11 @@ export default async function AccountDetailPage({ params }: PageProps) {
   return (
     <AccountDetailView
       account={account}
-      balanceCents={balance.balanceCents}
+      balanceCents={currentBalanceCents}
       transactions={accountTransactions}
       today={today}
       exchangeRateScaled={rateRes.ok ? rateRes.value.rateScaled : 254800}
-      navItems={navItems}
+      carouselAccounts={carouselAccounts}
       currentIndex={currentIndex}
     />
   );

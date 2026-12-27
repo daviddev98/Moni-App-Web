@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { obtenerTasaVigente } from "@/application/use-cases/settings-use-cases";
 import { CardDetailView } from "@/components/cards/card-detail-view";
+import type { CardOverviewItem } from "@/components/cards/cards-view";
 import { calculateAllCardBalances } from "@/domain/finance/balance-calculator";
 import { evaluateCardReminder } from "@/domain/finance/card-reminders";
 import { convertUsdToHnlCents } from "@/domain/shared/exchange-rate";
@@ -33,30 +34,29 @@ export default async function CardDetailPage({ params }: PageProps) {
   }
 
   const exchangeRateScaled = rateRes.ok ? rateRes.value.rateScaled : 254800;
-  const bal = calculateAllCardBalances([card], transactions, today).get(card.id) ?? {
-    cardId: card.id,
-    debtHnlCents: card.initialDebtHnlCents,
-    debtUsdCents: card.initialDebtUsdCents,
-  };
-  const usdHnl = convertUsdToHnlCents(bal.debtUsdCents, exchangeRateScaled);
-  const consolidatedDebtHnlCents = bal.debtHnlCents + (usdHnl.ok ? usdHnl.value : 0);
-  const evaluation = evaluateCardReminder(
-    card,
-    bal,
-    transactions,
-    today,
-    settings.globalReminders
-  );
-
   const orderedCards = allActiveCards.some((c) => c.id === card.id)
     ? allActiveCards
     : [card, ...allActiveCards];
-  const navItems = orderedCards.map((c) => ({
-    id: c.id,
-    href: `/tarjetas/${c.id}`,
-    label: c.name,
-  }));
-  const currentIndex = navItems.findIndex((item) => item.id === card.id);
+
+  const allBalances = calculateAllCardBalances(orderedCards, transactions, today);
+  const carouselCards: CardOverviewItem[] = orderedCards.map((c) => {
+    const b = allBalances.get(c.id) ?? {
+      cardId: c.id,
+      debtHnlCents: c.initialDebtHnlCents,
+      debtUsdCents: c.initialDebtUsdCents,
+    };
+    const usdHnl = convertUsdToHnlCents(b.debtUsdCents, exchangeRateScaled);
+    return {
+      card: c,
+      debtHnlCents: b.debtHnlCents,
+      debtUsdCents: b.debtUsdCents,
+      consolidatedDebtHnlCents: b.debtHnlCents + (usdHnl.ok ? usdHnl.value : 0),
+      evaluation: evaluateCardReminder(c, b, transactions, today, settings.globalReminders),
+    };
+  });
+
+  const currentIndex = carouselCards.findIndex((item) => item.card.id === card.id);
+  const currentItem = carouselCards[currentIndex]!;
 
   const cardTransactions = transactions
     .filter((tx) => tx.sourceCardId === card.id || tx.destinationCardId === card.id)
@@ -65,10 +65,10 @@ export default async function CardDetailPage({ params }: PageProps) {
   return (
     <CardDetailView
       card={card}
-      debtHnlCents={bal.debtHnlCents}
-      debtUsdCents={bal.debtUsdCents}
-      consolidatedDebtHnlCents={consolidatedDebtHnlCents}
-      evaluation={evaluation}
+      debtHnlCents={currentItem.debtHnlCents}
+      debtUsdCents={currentItem.debtUsdCents}
+      consolidatedDebtHnlCents={currentItem.consolidatedDebtHnlCents}
+      evaluation={currentItem.evaluation}
       accounts={accounts}
       allActiveCards={allActiveCards}
       transactions={cardTransactions}
@@ -76,7 +76,7 @@ export default async function CardDetailPage({ params }: PageProps) {
       globalReminders={settings.globalReminders}
       today={today}
       exchangeRateScaled={exchangeRateScaled}
-      navItems={navItems}
+      carouselCards={carouselCards}
       currentIndex={currentIndex}
     />
   );

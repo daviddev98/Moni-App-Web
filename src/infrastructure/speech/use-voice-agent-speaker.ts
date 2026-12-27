@@ -48,6 +48,7 @@ export function useVoiceAgentSpeaker(): VoiceAgentSpeakerState {
   const audioRef = React.useRef<HTMLAudioElement | null>(null);
   const objectUrlRef = React.useRef<string | null>(null);
   const abortRef = React.useRef<AbortController | null>(null);
+  const sessionIdRef = React.useRef(0);
 
   React.useEffect(() => {
     if (typeof window === "undefined") return;
@@ -71,13 +72,18 @@ export function useVoiceAgentSpeaker(): VoiceAgentSpeakerState {
   }, []);
 
   const stop = React.useCallback(() => {
+    sessionIdRef.current += 1;
     if (abortRef.current) {
       abortRef.current.abort();
       abortRef.current = null;
     }
     if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.src = "";
+      const el = audioRef.current;
+      el.onplay = null;
+      el.onended = null;
+      el.onerror = null;
+      el.pause();
+      el.removeAttribute("src");
       audioRef.current = null;
     }
     if (objectUrlRef.current) {
@@ -130,6 +136,7 @@ export function useVoiceAgentSpeaker(): VoiceAgentSpeakerState {
       const cleaned = text.trim();
       if (!cleaned) return;
       stop();
+      const mySession = sessionIdRef.current;
 
       if (options?.preferGemini !== false) {
         setLoading(true);
@@ -143,20 +150,24 @@ export function useVoiceAgentSpeaker(): VoiceAgentSpeakerState {
             signal: controller.signal,
           });
 
+          if (controller.signal.aborted || sessionIdRef.current !== mySession) return;
+
           if (res.ok && res.headers.get("content-type")?.startsWith("audio/")) {
             const blob = await res.blob();
-            if (controller.signal.aborted) return;
+            if (controller.signal.aborted || sessionIdRef.current !== mySession) return;
             const url = URL.createObjectURL(blob);
             objectUrlRef.current = url;
             const audio = new Audio(url);
             audioRef.current = audio;
 
             audio.onplay = () => {
+              if (sessionIdRef.current !== mySession) return;
               setLoading(false);
               setLastEngine("GEMINI_TTS");
               setSpeaking(true);
             };
             audio.onended = () => {
+              if (sessionIdRef.current !== mySession) return;
               setSpeaking(false);
               if (objectUrlRef.current === url) {
                 URL.revokeObjectURL(url);
@@ -164,6 +175,7 @@ export function useVoiceAgentSpeaker(): VoiceAgentSpeakerState {
               }
             };
             audio.onerror = () => {
+              if (sessionIdRef.current !== mySession) return;
               setLoading(false);
               setSpeaking(false);
               speakWithBrowserTts(cleaned);
@@ -173,15 +185,21 @@ export function useVoiceAgentSpeaker(): VoiceAgentSpeakerState {
             return;
           }
         } catch (err) {
-          if (err instanceof DOMException && err.name === "AbortError") {
+          if (
+            (err instanceof DOMException && err.name === "AbortError") ||
+            sessionIdRef.current !== mySession
+          ) {
             setLoading(false);
             return;
           }
         } finally {
-          setLoading(false);
+          if (sessionIdRef.current === mySession) {
+            setLoading(false);
+          }
         }
       }
 
+      if (sessionIdRef.current !== mySession) return;
       speakWithBrowserTts(cleaned);
     },
     [stop, speakWithBrowserTts]

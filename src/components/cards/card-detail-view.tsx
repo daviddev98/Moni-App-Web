@@ -16,12 +16,10 @@ import { archiveCardAction } from "@/app/actions/moni-actions";
 import { CardFinancingsSection } from "@/components/cards/card-financings-section";
 import { CardFormDialog } from "@/components/cards/card-form-dialog";
 import { CardReminderBadge } from "@/components/cards/card-reminder-badge";
+import type { CardOverviewItem } from "@/components/cards/cards-view";
 import { CreditCardSvg } from "@/components/cards/credit-card-svg";
 import { PayCardDialog } from "@/components/cards/pay-card-dialog";
-import {
-  SwipeDetailNavigator,
-  type SwipeNavItem,
-} from "@/components/shared/swipe-detail-navigator";
+import { DepthCardCarousel } from "@/components/shared/depth-card-carousel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -51,7 +49,7 @@ interface CardDetailViewProps {
   readonly globalReminders: GlobalReminderConfig;
   readonly today: string;
   readonly exchangeRateScaled: number;
-  readonly navItems: readonly SwipeNavItem[];
+  readonly carouselCards: readonly CardOverviewItem[];
   readonly currentIndex: number;
 }
 
@@ -59,7 +57,7 @@ export function CardDetailView({
   card,
   debtHnlCents,
   debtUsdCents,
-  consolidatedDebtHnlCents,
+  consolidatedDebtHnlCents: _consolidatedDebtHnlCents,
   evaluation,
   accounts,
   allActiveCards,
@@ -68,7 +66,7 @@ export function CardDetailView({
   globalReminders,
   today,
   exchangeRateScaled,
-  navItems,
+  carouselCards,
   currentIndex,
 }: CardDetailViewProps) {
   const router = useRouter();
@@ -107,7 +105,6 @@ export function CardDetailView({
   }
 
   return (
-    <SwipeDetailNavigator items={navItems} currentIndex={currentIndex}>
     <div className="space-y-6">
       {/* Top Bar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -150,14 +147,24 @@ export function CardDetailView({
 
       {/* Main Layout */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left Column: SVG Card + Dual Currency + Cycle Info */}
+        {/* Left Column: Depth Carousel SVG Cards + Dual Currency + Cycle Info */}
         <div className="space-y-4 lg:col-span-5 xl:col-span-4">
-          <CreditCardSvg
-            card={card}
-            debtHnlCents={debtHnlCents}
-            debtUsdCents={debtUsdCents}
-            consolidatedDebtHnlCents={consolidatedDebtHnlCents}
-            evaluation={evaluation}
+          <DepthCardCarousel
+            currentIndex={currentIndex}
+            items={carouselCards.map((item) => ({
+              id: item.card.id,
+              href: `/tarjetas/${item.card.id}`,
+              label: item.card.name,
+              render: () => (
+                <CreditCardSvg
+                  card={item.card}
+                  debtHnlCents={item.debtHnlCents}
+                  debtUsdCents={item.debtUsdCents}
+                  consolidatedDebtHnlCents={item.consolidatedDebtHnlCents}
+                  evaluation={item.evaluation}
+                />
+              ),
+            }))}
           />
 
           <div className="grid grid-cols-2 gap-3">
@@ -466,6 +473,5 @@ export function CardDetailView({
         currentExchangeRateScaled={exchangeRateScaled}
       />
     </div>
-    </SwipeDetailNavigator>
   );
 }
