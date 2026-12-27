@@ -391,30 +391,29 @@ export function TransactionsView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-            <ArrowLeftRight className="h-6 w-6 text-primary" />
-            Movimientos
+            <ArrowLeftRight className="h-6 w-6 text-primary shrink-0" />
+            <span className="truncate">Movimientos</span>
           </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             {filtered.length} registros
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            onClick={() => {
-              setFormErrors([]);
-              setReceiptImage(null);
-              setCreateOpen(true);
-            }}
-            className="gap-1.5"
-          >
-            <Plus className="h-4 w-4" />
-            Registrar movimiento
-          </Button>
-        </div>
+        <Button
+          size="sm"
+          onClick={() => {
+            setFormErrors([]);
+            setReceiptImage(null);
+            setCreateOpen(true);
+          }}
+          className="gap-1.5 shrink-0"
+        >
+          <Plus className="h-4 w-4" />
+          Registrar movimiento
+        </Button>
       </div>
 
       {/* Compact Search + Filters Modal Trigger */}

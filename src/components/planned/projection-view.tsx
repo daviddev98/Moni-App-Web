@@ -228,32 +228,31 @@ export function ProjectionView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-            <TrendingUp className="h-6 w-6 text-primary" />
-            Proyección
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2 min-w-0">
+            <TrendingUp className="h-6 w-6 text-primary shrink-0" />
+            <span className="truncate">Proyección</span>
           </h1>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-2">
-            <Label htmlFor="proj-target" className="text-xs text-muted-foreground">
-              Fecha objetivo:
-            </Label>
-            <Input
-              id="proj-target"
-              type="date"
-              min={today}
-              value={targetDate}
-              onChange={(e) => handleTargetChange(e.target.value)}
-              className="h-9 w-36 text-xs"
-            />
-          </div>
-          <Button onClick={() => setCreateOpen(true)} className="gap-1.5">
+          <Button size="sm" onClick={() => setCreateOpen(true)} className="gap-1.5 shrink-0">
             <Plus className="h-4 w-4" />
             Nuevo proyectado
           </Button>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Label htmlFor="proj-target" className="text-xs text-muted-foreground">
+            Fecha objetivo:
+          </Label>
+          <Input
+            id="proj-target"
+            type="date"
+            min={today}
+            value={targetDate}
+            onChange={(e) => handleTargetChange(e.target.value)}
+            className="h-9 w-36 text-xs"
+          />
         </div>
       </div>
 

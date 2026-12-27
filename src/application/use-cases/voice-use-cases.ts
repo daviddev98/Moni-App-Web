@@ -97,6 +97,7 @@ export interface ConfirmVoiceInput {
   readonly parserUsed: "DETERMINISTIC" | "LLM";
   readonly confidence?: number | null;
   readonly appliedExchangeRateScaled?: number | null;
+  readonly receiptImage?: string | null;
   readonly includeInAvailable?: boolean;
   readonly recurrence?: "NINGUNA" | "MENSUAL" | "QUINCENAL";
 }
@@ -175,6 +176,7 @@ export async function confirmarMovimientoDesdeVoz(
         categoryId: input.categoryId ?? null,
         description: input.description,
         appliedExchangeRateScaled: input.appliedExchangeRateScaled,
+        receiptImage: input.receiptImage ?? null,
         origin: "VOZ",
         originalTranscript: input.originalTranscript,
         parserUsed: input.parserUsed,

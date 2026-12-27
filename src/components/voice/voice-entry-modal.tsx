@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { confirmVoiceDraftAction } from "@/app/actions/moni-actions";
+import { ReceiptPhotoPicker } from "@/components/transactions/receipt-photo-picker";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -154,6 +155,7 @@ export function VoiceEntryModal({
   const [date, setDate] = React.useState(today);
   const [description, setDescription] = React.useState("");
   const [saveAsPlanned, setSaveAsPlanned] = React.useState(false);
+  const [receiptImage, setReceiptImage] = React.useState<string | null>(null);
   const [confirmErrors, setConfirmErrors] = React.useState<string[]>([]);
   const [saving, setSaving] = React.useState(false);
 
@@ -309,6 +311,7 @@ export function VoiceEntryModal({
     setReplyTextInput("");
     setConfirmErrors([]);
     setCaptureError(null);
+    setReceiptImage(null);
     setFollowUpRecording(false);
   }
 
@@ -360,6 +363,8 @@ export function VoiceEntryModal({
         originalTranscript: current.originalTranscript,
         parserUsed: current.parserSource,
         confidence: current.overallConfidence,
+        receiptImage:
+          current.operationType === "GASTO" && !current.isPlannedSuggestion ? receiptImage : null,
       });
 
       if (!res.ok) {
@@ -1106,6 +1111,10 @@ export function VoiceEntryModal({
                 required
               />
             </div>
+
+            {operationType === "GASTO" && !saveAsPlanned && (
+              <ReceiptPhotoPicker value={receiptImage} onChange={setReceiptImage} />
+            )}
 
             {confirmErrors.length > 0 && (
               <Alert variant="destructive">

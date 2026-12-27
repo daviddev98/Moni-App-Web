@@ -191,6 +191,7 @@ export const confirmVoiceDraftSchema = z.object({
   parserUsed: z.enum(["DETERMINISTIC", "LLM"]).default("DETERMINISTIC"),
   confidence: z.number().min(0).max(1).nullable().optional(),
   appliedExchangeRateScaled: z.number().int().positive().nullable().optional(),
+  receiptImage: z.string().max(450_000).nullable().optional(),
   includeInAvailable: z.boolean().default(false),
   recurrence: z.enum(["NINGUNA", "MENSUAL", "QUINCENAL"]).default("NINGUNA"),
 });
