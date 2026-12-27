@@ -3,10 +3,7 @@
 import * as React from "react";
 import {
   AlertCircle,
-  Bot,
   CheckCircle2,
-  Cpu,
-  Download,
   Keyboard,
   Loader2,
   Mic,
@@ -26,7 +23,6 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -43,6 +39,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { SignalOrb, type SignalOrbState } from "@/components/voice/signal-orb";
 import type { Account } from "@/domain/finance/account";
 import type { Category } from "@/domain/finance/category";
 import type { CreditCard } from "@/domain/finance/credit-card";
@@ -101,12 +98,6 @@ interface FollowUpApiResponse {
   readonly error?: string;
 }
 
-function confidenceBadgeVariant(level: ParsedVoiceCommand["confidenceLevel"]) {
-  if (level === "ALTA") return "positive" as const;
-  if (level === "MEDIA") return "warning" as const;
-  return "destructive" as const;
-}
-
 function encodeEntityValue(kind: "ACCOUNT" | "CARD", id: string): string {
   return `${kind}:${id}`;
 }
@@ -145,8 +136,6 @@ export function VoiceEntryModal({
   const [draft, setDraft] = React.useState<ParsedVoiceCommand | null>(null);
   const [agentMessage, setAgentMessage] = React.useState<string>("");
   const [lastUserReply, setLastUserReply] = React.useState<string | null>(null);
-  const [activeEngine, setActiveEngine] = React.useState<"GEMINI" | "DETERMINISTIC">("DETERMINISTIC");
-  const [fallbackNotice, setFallbackNotice] = React.useState<string | null>(null);
 
   // Follow-up agent controls
   const [replyTextInput, setReplyTextInput] = React.useState("");
@@ -270,8 +259,6 @@ export function VoiceEntryModal({
         }
 
         applyDraftToForm(data.draft);
-        setActiveEngine(data.engine ?? "DETERMINISTIC");
-        setFallbackNotice(data.fallbackNotice ?? null);
 
         const spokenMsg = data.agentMessage ?? "";
         setAgentMessage(spokenMsg);
@@ -322,7 +309,6 @@ export function VoiceEntryModal({
     setReplyTextInput("");
     setConfirmErrors([]);
     setCaptureError(null);
-    setFallbackNotice(null);
     setFollowUpRecording(false);
   }
 
@@ -492,15 +478,6 @@ export function VoiceEntryModal({
     }
   }
 
-  async function handleInstallLocalPack() {
-    const ok = await speech.installLocalLanguagePack();
-    if (ok) {
-      toast.success("Paquete de voz local listo.");
-    } else {
-      toast.error("No se pudo instalar el paquete de voz local en este navegador.");
-    }
-  }
-
   const needsSource =
     operationType === "GASTO" ||
     operationType === "PAGO_TARJETA" ||
@@ -511,26 +488,23 @@ export function VoiceEntryModal({
     operationType === "TRANSFERENCIA";
   const needsCategory = operationType === "GASTO" || operationType === "INGRESO";
 
+  const orbState: SignalOrbState =
+    parsing || replyBusy
+      ? "thinking"
+      : recorder.recording || speech.listening || followUpRecording
+        ? "listening"
+        : speaker.speaking
+          ? "speaking"
+          : "idle";
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl max-h-[92vh] overflow-y-auto">
         <DialogHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
-            <DialogTitle className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-primary" />
-              Registro inteligente por voz
-            </DialogTitle>
-            {voiceStatus && (
-              <Badge variant={geminiEnabled ? "info" : "secondary"} className="text-[11px] gap-1">
-                <Bot className="h-3 w-3" />
-                {geminiEnabled ? `Gemini (${voiceStatus.model})` : "Modo local (sin API key)"}
-              </Badge>
-            )}
-          </div>
-          <DialogDescription>
-            Dicta tu movimiento en español natural. El agente de voz Moni resumirá lo entendido y te
-            preguntará si deseas modificar algo antes de guardar.
-          </DialogDescription>
+          <DialogTitle className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-primary" />
+            Registrar por voz
+          </DialogTitle>
         </DialogHeader>
 
         {!draft ? (
@@ -539,166 +513,89 @@ export function VoiceEntryModal({
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="mic" className="gap-2 min-h-10">
                   <Mic className="h-4 w-4" />
-                  Micrófono
+                  Voz
                 </TabsTrigger>
                 <TabsTrigger value="text" className="gap-2 min-h-10">
                   <Keyboard className="h-4 w-4" />
-                  Modo texto / Demo
+                  Texto
                 </TabsTrigger>
               </TabsList>
 
               <TabsContent value="mic" className="space-y-4 pt-2">
                 {geminiEnabled ? (
-                  /* GEMINI AUDIO RECORDER MODE — works in Brave, Chrome, Edge, Firefox, Safari! */
-                  <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-muted/30 p-6 text-center space-y-4">
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Badge variant="info" className="text-[11px]">
-                        Dictado multimodal con Gemini
-                      </Badge>
-                      <span>Funciona en cualquier navegador</span>
-                    </div>
-
-                    <button
-                      type="button"
+                  <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-neutral-950/95 px-6 py-7 text-center space-y-3 text-white">
+                    <SignalOrb
+                      state={orbState}
+                      size={172}
                       disabled={parsing || !recorder.supported}
                       onClick={() => void handleGeminiRecordToggle()}
-                      aria-label={
-                        recorder.recording
-                          ? "Detener grabación y enviar a Gemini"
-                          : "Grabar movimiento por voz con Gemini"
+                      ariaLabel={
+                        recorder.recording ? "Detener grabación" : "Grabar movimiento por voz"
                       }
-                      className={`relative flex h-20 w-20 items-center justify-center rounded-full shadow-lg transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring disabled:opacity-60 ${
-                        recorder.recording
-                          ? "bg-destructive text-destructive-foreground animate-pulse"
-                          : "bg-primary text-primary-foreground hover:scale-105"
-                      }`}
-                    >
-                      {parsing ? (
-                        <Loader2 className="h-8 w-8 animate-spin" />
-                      ) : recorder.recording ? (
-                        <Square className="h-7 w-7 fill-current" />
-                      ) : (
-                        <Mic className="h-8 w-8" />
-                      )}
-                    </button>
+                    />
 
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium">
-                        {parsing
-                          ? "Gemini está escuchando y analizando tu movimiento..."
-                          : recorder.recording
-                            ? `Grabando audio (${formatDuration(recorder.durationMs)})... Toca para enviar`
-                            : "Toca el micrófono para dictar tu movimiento"}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        Ej: &ldquo;Acabo de gastar 500 lempiras en gasolina en la tarjeta de
-                        Ficohsa&rdquo;
-                      </p>
-                    </div>
+                    <p className="text-sm font-medium text-white/90">
+                      {parsing
+                        ? "Procesando..."
+                        : recorder.recording
+                          ? `Escuchando (${formatDuration(recorder.durationMs)}) · Toca para enviar`
+                          : "Toca el orbe para hablar"}
+                    </p>
                   </div>
                 ) : !speech.supported ? (
                   <Alert variant="warning">
                     <MicOff className="h-4 w-4" />
-                    <AlertTitle>Micrófono no disponible en este navegador</AlertTitle>
+                    <AlertTitle>Micrófono no disponible</AlertTitle>
                     <AlertDescription>
-                      Agrega <code className="font-mono text-xs">GEMINI_API_KEY</code> en{" "}
-                      <code className="font-mono text-xs">.env</code> para habilitar dictado con
-                      Gemini en cualquier navegador, o usa la pestaña{" "}
-                      <strong>Modo texto / Demo</strong>.
+                      Usa la pestaña <strong>Texto</strong> para registrar tu movimiento.
                     </AlertDescription>
                   </Alert>
                 ) : (
-                  /* FALLBACK: Browser Web Speech API when GEMINI_API_KEY is not set yet */
-                  <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-muted/30 p-6 text-center space-y-4">
-                    <div className="w-full flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <div className="flex items-center gap-1.5">
-                        {speech.localStatus === "available" && (
-                          <Badge variant="info" className="gap-1 text-[11px]">
-                            <Cpu className="h-3 w-3" />
-                            Reconocimiento local activo
-                          </Badge>
-                        )}
-                        {speech.localStatus === "downloadable" && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            className="h-7 text-[11px] gap-1"
-                            onClick={() => void handleInstallLocalPack()}
-                          >
-                            <Download className="h-3 w-3" />
-                            Instalar voz sin conexión
-                          </Button>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-1.5 ml-auto">
-                        <span className="text-muted-foreground">Idioma:</span>
-                        <Select
-                          value={speech.selectedLocale}
-                          onValueChange={(v) => speech.setSelectedLocale(v as SpeechLocaleOption)}
-                          disabled={speech.listening || speech.retrying}
+                  <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-neutral-950/95 px-6 py-7 text-center space-y-4 text-white">
+                    <div className="w-full flex items-center justify-end gap-2 text-xs">
+                      <Select
+                        value={speech.selectedLocale}
+                        onValueChange={(v) => speech.setSelectedLocale(v as SpeechLocaleOption)}
+                        disabled={speech.listening || speech.retrying}
+                      >
+                        <SelectTrigger
+                          className="h-7 w-36 text-xs bg-white/10 border-white/15 text-white"
+                          aria-label="Idioma de dictado"
                         >
-                          <SelectTrigger className="h-7 w-36 text-xs" aria-label="Idioma de dictado">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="auto">Auto (es-HN → es-ES)</SelectItem>
-                            <SelectItem value="es-HN">Español Honduras</SelectItem>
-                            <SelectItem value="es-MX">Español México</SelectItem>
-                            <SelectItem value="es-419">Español Latam</SelectItem>
-                            <SelectItem value="es-ES">Español (es-ES)</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="auto">Auto</SelectItem>
+                          <SelectItem value="es-HN">Español Honduras</SelectItem>
+                          <SelectItem value="es-MX">Español México</SelectItem>
+                          <SelectItem value="es-419">Español Latam</SelectItem>
+                          <SelectItem value="es-ES">Español (es-ES)</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
 
-                    <button
-                      type="button"
+                    <SignalOrb
+                      state={orbState}
+                      size={172}
                       onClick={
                         speech.listening || speech.retrying
                           ? speech.stopListening
                           : () => speech.startListening()
                       }
-                      aria-label={speech.listening ? "Detener dictado" : "Comenzar a dictar"}
-                      className={`relative flex h-20 w-20 items-center justify-center rounded-full shadow-lg transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring ${
-                        speech.listening
-                          ? "bg-destructive text-destructive-foreground animate-pulse"
-                          : "bg-primary text-primary-foreground hover:scale-105"
-                      }`}
-                    >
-                      {parsing ? (
-                        <Loader2 className="h-8 w-8 animate-spin" />
-                      ) : speech.listening ? (
-                        <Square className="h-7 w-7 fill-current" />
-                      ) : (
-                        <Mic className="h-8 w-8" />
-                      )}
-                    </button>
+                      ariaLabel={speech.listening ? "Detener dictado" : "Comenzar a dictar"}
+                    />
 
-                    <div className="space-y-1">
-                      <p className="text-sm font-medium">
-                        {speech.retrying
-                          ? `Probando idioma alternativo (${speech.activeLang})...`
-                          : speech.listening
-                            ? `Escuchando (${speech.activeLang})... Habla ahora`
-                            : "Toca el micrófono para dictar un movimiento"}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        Configura <code className="font-mono">GEMINI_API_KEY</code> en{" "}
-                        <code className="font-mono">.env</code> para usar Gemini como servicio de
-                        dictado y voz neural.
-                      </p>
-                    </div>
+                    <p className="text-sm font-medium text-white/90">
+                      {parsing
+                        ? "Procesando..."
+                        : speech.listening
+                          ? "Escuchando..."
+                          : "Toca el orbe para hablar"}
+                    </p>
 
                     {(speech.interimTranscript || speech.finalTranscript) && (
-                      <div className="w-full rounded-xl border border-border bg-card p-3 text-sm text-left">
-                        <span className="text-xs font-medium text-muted-foreground block mb-1">
-                          Texto detectado:
-                        </span>
-                        <p className="font-medium">
-                          {speech.interimTranscript || speech.finalTranscript}
-                        </p>
+                      <div className="w-full rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-left text-white/90">
+                        {speech.interimTranscript || speech.finalTranscript}
                       </div>
                     )}
                   </div>
@@ -750,21 +647,16 @@ export function VoiceEntryModal({
 
               <TabsContent value="text" className="space-y-4 pt-2">
                 <div className="space-y-2">
-                  <Label htmlFor="voice-sim-input">Escribe o dicta una frase</Label>
+                  <Label htmlFor="voice-sim-input">Escribe tu movimiento</Label>
                   <Textarea
                     ref={textAreaRef}
                     id="voice-sim-input"
                     rows={3}
-                    placeholder='Ej. "Acabo de gastar 500 lempiras en gasolina en la tarjeta de Ficohsa"'
+                    placeholder='Ej. "Gasté 500 lempiras en gasolina con BAC1"'
                     value={textInput}
                     onChange={(e) => setTextInput(e.target.value)}
                   />
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-[11px] text-muted-foreground">
-                      {geminiEnabled
-                        ? "Se analizará con Gemini 2.5 Flash y el agente de voz."
-                        : "Tip: en Windows presiona Win + H dentro del cuadro para dictar."}
-                    </p>
+                  <div className="flex justify-end">
                     <Button
                       type="button"
                       className="min-h-11 sm:min-h-10"
@@ -776,7 +668,7 @@ export function VoiceEntryModal({
                       ) : (
                         <Sparkles className="h-4 w-4" />
                       )}
-                      {parsing ? "Interpretando..." : "Interpretar frase"}
+                      {parsing ? "Procesando..." : "Continuar"}
                     </Button>
                   </div>
                 </div>
@@ -814,37 +706,34 @@ export function VoiceEntryModal({
           </div>
         ) : (
           <form onSubmit={handleConfirmSubmit} className="space-y-4">
-            {/* NATURAL VOICE AGENT CARD */}
-            <div className="rounded-2xl border border-primary/40 bg-accent/40 p-4 space-y-3">
+            {/* VOICE AGENT CARD WITH SIGNAL ORB */}
+            <div className="rounded-2xl border border-primary/35 bg-accent/35 p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <div
-                    className={`flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground ${
-                      speaker.speaking ? "animate-pulse" : ""
-                    }`}
-                  >
-                    <Bot className="h-4 w-4" />
-                  </div>
+                <div className="flex items-center gap-2.5">
+                  <SignalOrb state={orbState} size={46} />
                   <div>
-                    <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                      Agente de voz Moni
-                      <Badge variant="outline" className="text-[10px]">
-                        {activeEngine === "GEMINI" ? "Gemini" : "Local"}
-                      </Badge>
-                    </p>
+                    <p className="text-xs font-semibold text-foreground">Asistente Moni</p>
                     <p className="text-[11px] text-muted-foreground">
                       {speaker.loading
-                        ? "Generando voz natural..."
+                        ? "Preparando voz..."
                         : speaker.speaking
-                          ? speaker.lastEngine === "GEMINI_TTS"
-                            ? "Hablando (Gemini TTS)..."
-                            : "Hablando..."
-                          : "Confirma o dime qué dato deseas modificar"}
+                          ? "Hablando..."
+                          : "Listo"}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-1.5">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={resetToCapture}
+                    className="h-8 px-2 text-xs gap-1"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Volver a dictar
+                  </Button>
                   <Button
                     type="button"
                     size="sm"
@@ -855,7 +744,7 @@ export function VoiceEntryModal({
                         ? speaker.stop()
                         : void speaker.speak(agentMessage, { preferGemini: geminiEnabled })
                     }
-                    aria-label={speaker.speaking ? "Detener voz del agente" : "Escuchar resumen"}
+                    aria-label={speaker.speaking ? "Detener voz" : "Escuchar"}
                   >
                     {speaker.speaking ? (
                       <>
@@ -879,7 +768,6 @@ export function VoiceEntryModal({
                       speaker.setAutoSpeak(next);
                       if (!next) speaker.stop();
                     }}
-                    title={speaker.autoSpeak ? "Desactivar voz automática" : "Activar voz automática"}
                     aria-label={
                       speaker.autoSpeak ? "Desactivar voz automática" : "Activar voz automática"
                     }
@@ -948,7 +836,7 @@ export function VoiceEntryModal({
                     className="h-9 w-9 shrink-0"
                     disabled={replyBusy || saving || !replyTextInput.trim()}
                     onClick={() => void submitAgentFollowUp({ replyText: replyTextInput })}
-                    aria-label="Enviar respuesta al agente"
+                    aria-label="Enviar respuesta"
                   >
                     {replyBusy ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -959,37 +847,6 @@ export function VoiceEntryModal({
                 </div>
               </div>
             </div>
-
-            {/* Transcript & global confidence header */}
-            <div className="rounded-xl border border-border bg-muted/40 p-3 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-medium text-muted-foreground">
-                  Texto dictado original
-                </span>
-                <div className="flex items-center gap-2">
-                  <Badge variant={confidenceBadgeVariant(draft.confidenceLevel)}>
-                    Confianza {draft.confidenceLevel} ({Math.round(draft.overallConfidence * 100)}%)
-                  </Badge>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={resetToCapture}
-                    className="h-7 px-2 text-xs"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    Volver a dictar
-                  </Button>
-                </div>
-              </div>
-              <p className="text-sm italic text-foreground">&ldquo;{draft.originalTranscript}&rdquo;</p>
-            </div>
-
-            {fallbackNotice && (
-              <Alert>
-                <AlertDescription className="text-xs">{fallbackNotice}</AlertDescription>
-              </Alert>
-            )}
 
             {/* Ambiguity resolution chips */}
             {draft.ambiguities.length > 0 && (
@@ -1039,16 +896,9 @@ export function VoiceEntryModal({
 
             {/* Planned suggestion toggle */}
             <div className="flex items-center justify-between rounded-xl border border-border bg-card p-3">
-              <div>
-                <Label htmlFor="voice-planned-switch" className="text-sm font-medium">
-                  Guardar como movimiento proyectado
-                </Label>
-                <p className="text-xs text-muted-foreground">
-                  {draft.isPlannedSuggestion
-                    ? "Detectamos una fecha o frase futura y sugerimos registrarlo como proyectado."
-                    : "Actívalo si aún no ocurrió y deseas proyectarlo."}
-                </p>
-              </div>
+              <Label htmlFor="voice-planned-switch" className="text-sm font-medium cursor-pointer">
+                Guardar como movimiento proyectado
+              </Label>
               <Switch
                 id="voice-planned-switch"
                 checked={saveAsPlanned}
@@ -1059,12 +909,7 @@ export function VoiceEntryModal({
             {/* Editable fields */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="v-op">Tipo</Label>
-                  <span className="text-[11px] text-muted-foreground">
-                    {Math.round(draft.fieldConfidence.operationType * 100)}%
-                  </span>
-                </div>
+                <Label htmlFor="v-op">Tipo</Label>
                 <Select
                   value={operationType}
                   onValueChange={(v) => setOperationType(v as VoiceOperationType)}

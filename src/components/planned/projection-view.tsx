@@ -10,14 +10,6 @@ import {
   TrendingUp,
   XCircle,
 } from "lucide-react";
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  ReferenceLine,
-  XAxis,
-  YAxis,
-} from "recharts";
 import { toast } from "sonner";
 import {
   cancelPlannedAction,
@@ -25,16 +17,11 @@ import {
   createPlannedAction,
   updatePlannedAction,
 } from "@/app/actions/moni-actions";
+import { BklitSplineAreaChart } from "@/components/charts/bklit-charts";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/components/ui/chart";
 import {
   Dialog,
   DialogContent,
@@ -109,10 +96,6 @@ export function ProjectionView({
   const [rescheduleTarget, setRescheduleTarget] = React.useState<PlannedMovement | null>(null);
   const [rescheduleDate, setRescheduleDate] = React.useState(today);
 
-  const chartConfig: ChartConfig = {
-    net: { label: "Posición neta proyectada", color: "hsl(var(--chart-3))" },
-  };
-
   const chartData = React.useMemo(
     () =>
       projection.timeline.map((pt) => ({
@@ -120,6 +103,11 @@ export function ProjectionView({
         net: pt.projectedNetPositionHnlCents,
       })),
     [projection.timeline]
+  );
+
+  const chartSeries = React.useMemo(
+    () => [{ key: "net", label: "Posición neta proyectada", color: "#6c72ff" }],
+    []
   );
 
   const pendingList = plannedMovements.filter((p) => p.status === "PENDIENTE");
@@ -390,44 +378,13 @@ export function ProjectionView({
         </Alert>
       )}
 
-      {/* Daily Projection Chart */}
+      {/* Daily Projection Chart (Bklit Fig. 01 Spline Area) */}
       <Card>
         <CardHeader className="pb-2">
           <CardTitle>Línea de proyección acumulada</CardTitle>
         </CardHeader>
         <CardContent>
-          <ChartContainer config={chartConfig} className="h-[260px]">
-            <AreaChart data={chartData} margin={{ top: 10, right: 12, left: 4, bottom: 0 }}>
-              <defs>
-                <linearGradient id="projFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="hsl(var(--chart-3))" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="hsl(var(--chart-3))" stopOpacity={0.02} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="label" tickLine={false} axisLine={false} minTickGap={16} />
-              <YAxis
-                tickFormatter={(v: number) => `L ${(v / 100000).toFixed(0)}k`}
-                tickLine={false}
-                axisLine={false}
-                width={58}
-              />
-              <ReferenceLine y={0} stroke="hsl(var(--destructive))" strokeDasharray="4 4" />
-              <ChartTooltip
-                content={
-                  <ChartTooltipContent valueFormatter={(val) => fmtMoney(val, "HNL")} />
-                }
-              />
-              <Area
-                type="stepAfter"
-                dataKey="net"
-                name="Posición neta proyectada"
-                stroke="var(--color-net)"
-                strokeWidth={2.5}
-                fill="url(#projFill)"
-              />
-            </AreaChart>
-          </ChartContainer>
+          <BklitSplineAreaChart data={chartData} series={chartSeries} showZeroLine />
         </CardContent>
       </Card>
       </div>
