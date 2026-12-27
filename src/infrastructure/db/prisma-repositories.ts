@@ -106,6 +106,8 @@ function mapCard(row: CardRow): CreditCard {
     reminderForPayment: row.reminderForPayment,
     creditLimitHnlCents: row.creditLimitHnlCents,
     creditLimitUsdCents: row.creditLimitUsdCents,
+    color: row.color,
+    cardStyle: isCardStyle(row.cardStyle) ? row.cardStyle : "GLASS_DARK",
     cardNetwork: isCardNetwork(row.cardNetwork) ? row.cardNetwork : null,
     bankLogo: row.bankLogo ?? null,
     archived: row.archived,
@@ -151,6 +153,7 @@ function mapTransaction(row: TxRow): Transaction {
     plannedMovementId: row.plannedMovementId,
     adjustmentDirection: (row.adjustmentDirection as AdjustmentDirection | null) ?? null,
     countAdjustmentInReports: row.countAdjustmentInReports,
+    receiptImage: row.receiptImage ?? null,
   };
 }
 
@@ -318,6 +321,8 @@ export function createPrismaMoniDeps(client: PrismaClient = getPrismaClient()): 
           reminderForPayment: card.reminderForPayment,
           creditLimitHnlCents: card.creditLimitHnlCents,
           creditLimitUsdCents: card.creditLimitUsdCents,
+          color: card.color ?? "#dc2626",
+          cardStyle: card.cardStyle ?? "GLASS_DARK",
           cardNetwork: card.cardNetwork ?? null,
           bankLogo: card.bankLogo ?? null,
           archived: card.archived,
@@ -353,6 +358,8 @@ export function createPrismaMoniDeps(client: PrismaClient = getPrismaClient()): 
             reminderForPayment: card.reminderForPayment,
             creditLimitHnlCents: card.creditLimitHnlCents,
             creditLimitUsdCents: card.creditLimitUsdCents,
+            color: card.color ?? "#dc2626",
+            cardStyle: card.cardStyle ?? "GLASS_DARK",
             cardNetwork: card.cardNetwork ?? null,
             bankLogo: card.bankLogo ?? null,
             archived: card.archived,
@@ -493,6 +500,7 @@ export function createPrismaMoniDeps(client: PrismaClient = getPrismaClient()): 
           plannedMovementId: tx.plannedMovementId,
           adjustmentDirection: tx.adjustmentDirection,
           countAdjustmentInReports: tx.countAdjustmentInReports,
+          receiptImage: tx.receiptImage ?? null,
         },
       });
       return mapTransaction(row);

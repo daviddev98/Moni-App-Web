@@ -1,7 +1,13 @@
 import { isValidCalendarDate, type CalendarDate } from "../shared/dates";
 import { createDomainError, type DomainError } from "../shared/errors";
 import { errList, ok, type Result } from "../shared/result";
-import { deduplicateAliases, isCardNetwork, type CardNetwork } from "./account";
+import {
+  deduplicateAliases,
+  isCardNetwork,
+  isCardStyle,
+  type CardNetwork,
+  type CardStyle,
+} from "./account";
 
 export const MAX_CARD_DESCRIPTION_LENGTH = 280;
 export const MAX_REMINDER_DAY_BEFORE = 30;
@@ -23,6 +29,8 @@ export interface CreditCard {
   readonly reminderForPayment: boolean;
   readonly creditLimitHnlCents: number | null;
   readonly creditLimitUsdCents: number | null;
+  readonly color?: string;
+  readonly cardStyle?: CardStyle;
   readonly cardNetwork?: CardNetwork | null;
   readonly bankLogo?: string | null;
   readonly archived: boolean;
@@ -45,6 +53,8 @@ export interface CreateCreditCardInput {
   readonly reminderForPayment?: boolean;
   readonly creditLimitHnlCents?: number | null;
   readonly creditLimitUsdCents?: number | null;
+  readonly color?: string;
+  readonly cardStyle?: CardStyle;
   readonly cardNetwork?: CardNetwork | null;
   readonly bankLogo?: string | null;
   readonly archived?: boolean;
@@ -250,6 +260,8 @@ export function validateCreditCardInput(
     reminderForPayment: input.reminderForPayment ?? true,
     creditLimitHnlCents: input.creditLimitHnlCents ?? null,
     creditLimitUsdCents: input.creditLimitUsdCents ?? null,
+    color: input.color?.trim() || "#dc2626",
+    cardStyle: isCardStyle(input.cardStyle) ? input.cardStyle : "GLASS_DARK",
     cardNetwork: isCardNetwork(input.cardNetwork) ? input.cardNetwork : null,
     bankLogo: input.bankLogo?.trim() ? input.bankLogo.trim() : null,
     archived: input.archived ?? false,

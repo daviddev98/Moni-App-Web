@@ -58,8 +58,10 @@ model CreditCard {
   reminderForPayment     Boolean           @default(true)
   creditLimitHnlCents    Int?
   creditLimitUsdCents    Int?
+  color                  String            @default("#dc2626")
+  cardStyle              String            @default("GLASS_DARK")
   cardNetwork            String?           // VISA | MASTERCARD | AMEX
-  bankLogo               String?           // Vectorized SVG data URI or preset key
+  bankLogo               String?           // /banks/*.png or vectorized SVG data URI
   archived               Boolean           @default(false)
   createdAt              DateTime          @default(now())
   updatedAt              DateTime          @updatedAt
@@ -133,6 +135,7 @@ model Transaction {
   plannedMovementId         String?
   adjustmentDirection       String?  // INCREASE | DECREASE
   countAdjustmentInReports  Boolean  @default(false)
+  receiptImage              String?  // Optional compressed JPEG data URI of expense receipt
   createdAt                 DateTime @default(now())
   updatedAt                 DateTime @updatedAt
 

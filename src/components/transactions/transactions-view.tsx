@@ -5,11 +5,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeftRight,
   Ban,
-  Download,
   Mic,
   Pencil,
   Plus,
+  Receipt,
   Search,
+  SlidersHorizontal,
+  X,
 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -23,6 +25,7 @@ import {
   createTransferAction,
   voidTransactionAction,
 } from "@/app/actions/moni-actions";
+import { ReceiptPhotoPicker } from "@/components/transactions/receipt-photo-picker";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -109,7 +112,14 @@ export function TransactionsView({
   const [page, setPage] = React.useState(1);
 
   // Modals
+  const [filtersOpen, setFiltersOpen] = React.useState(false);
   const [createOpen, setCreateOpen] = React.useState(false);
+  const [receiptImage, setReceiptImage] = React.useState<string | null>(null);
+  const [viewingReceipt, setViewingReceipt] = React.useState<{
+    readonly description: string;
+    readonly date: string;
+    readonly image: string;
+  } | null>(null);
   const [voidTarget, setVoidTarget] = React.useState<Transaction | null>(null);
   const [voidReason, setVoidReason] = React.useState("");
   const [correctTarget, setCorrectTarget] = React.useState<Transaction | null>(null);
@@ -209,27 +219,26 @@ export function TransactionsView({
     search,
   ]);
 
-  const csvHref = React.useMemo(() => {
-    const usp = new URLSearchParams();
-    if (fromFilter) usp.set("from", fromFilter);
-    if (toFilter) usp.set("to", toFilter);
-    if (typeFilter !== "ALL") usp.set("type", typeFilter);
-    if (currencyFilter !== "ALL") usp.set("currency", currencyFilter);
-    if (originFilter !== "ALL") usp.set("origin", originFilter);
-    if (statusFilter !== "ALL") usp.set("status", statusFilter);
-    if (categoryFilter !== "ALL") usp.set("categoryId", categoryFilter);
-    if (search.trim()) usp.set("search", search.trim());
-    return `/api/export/csv?${usp.toString()}`;
-  }, [
-    fromFilter,
-    toFilter,
-    typeFilter,
-    currencyFilter,
-    originFilter,
-    statusFilter,
-    categoryFilter,
-    search,
-  ]);
+  const activeFilterCount =
+    (fromFilter ? 1 : 0) +
+    (toFilter ? 1 : 0) +
+    (typeFilter !== "ALL" ? 1 : 0) +
+    (currencyFilter !== "ALL" ? 1 : 0) +
+    (originFilter !== "ALL" ? 1 : 0) +
+    (statusFilter !== "ALL" ? 1 : 0) +
+    (entityFilter !== "ALL" ? 1 : 0) +
+    (categoryFilter !== "ALL" ? 1 : 0);
+
+  function clearAllFilters() {
+    setFromFilter("");
+    setToFilter("");
+    setTypeFilter("ALL");
+    setCurrencyFilter("ALL");
+    setOriginFilter("ALL");
+    setStatusFilter("ALL");
+    setEntityFilter("ALL");
+    setCategoryFilter("ALL");
+  }
 
   function describeInstrument(tx: Transaction): string {
     const src =
@@ -271,6 +280,7 @@ export function TransactionsView({
           sourceCardId: src?.kind === "CARD" ? src.id : null,
           categoryId: values.categoryId !== "NONE" ? values.categoryId : "",
           description: values.description,
+          receiptImage,
         });
       } else if (values.type === "INGRESO") {
         res = await createIncomeAction({
@@ -323,6 +333,7 @@ export function TransactionsView({
         amountStr: "",
         description: "",
       });
+      setReceiptImage(null);
       setCreateOpen(false);
     } finally {
       setActionBusy(false);
@@ -392,15 +403,10 @@ export function TransactionsView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="outline" size="sm" className="gap-1.5">
-            <a href={csvHref} download>
-              <Download className="h-4 w-4" />
-              Exportar CSV
-            </a>
-          </Button>
           <Button
             onClick={() => {
               setFormErrors([]);
+              setReceiptImage(null);
               setCreateOpen(true);
             }}
             className="gap-1.5"
@@ -411,116 +417,49 @@ export function TransactionsView({
         </div>
       </div>
 
-      {/* Filters */}
-      <Card>
-        <CardContent className="p-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="relative">
-            <Search className="h-4 w-4 absolute left-3 top-3 text-muted-foreground" />
-            <Input
-              placeholder="Buscar descripción o dictado..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
-            />
-          </div>
+      {/* Compact Search + Filters Modal Trigger */}
+      <div className="flex flex-wrap items-center gap-2.5">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="h-4 w-4 absolute left-3 top-3 text-muted-foreground" />
+          <Input
+            placeholder="Buscar descripción o dictado..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9"
+          />
+        </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <Input
-              type="date"
-              aria-label="Desde fecha"
-              value={fromFilter}
-              onChange={(e) => setFromFilter(e.target.value)}
-            />
-            <Input
-              type="date"
-              aria-label="Hasta fecha"
-              value={toFilter}
-              onChange={(e) => setToFilter(e.target.value)}
-            />
-          </div>
+        <Button
+          type="button"
+          variant={activeFilterCount > 0 ? "default" : "outline"}
+          onClick={() => setFiltersOpen(true)}
+          className="gap-2"
+        >
+          <SlidersHorizontal className="h-4 w-4" />
+          <span>Filtros</span>
+          {activeFilterCount > 0 && (
+            <Badge
+              variant="secondary"
+              className="h-5 min-w-5 justify-center px-1.5 text-[10px]"
+            >
+              {activeFilterCount}
+            </Badge>
+          )}
+        </Button>
 
-          <Select value={typeFilter} onValueChange={setTypeFilter}>
-            <SelectTrigger aria-label="Filtrar por tipo">
-              <SelectValue placeholder="Tipo" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Todos los tipos</SelectItem>
-              <SelectItem value="GASTO">Gasto</SelectItem>
-              <SelectItem value="INGRESO">Ingreso</SelectItem>
-              <SelectItem value="PAGO_TARJETA">Pago de tarjeta</SelectItem>
-              <SelectItem value="TRANSFERENCIA">Transferencia</SelectItem>
-              <SelectItem value="AJUSTE">Ajuste</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Select value={entityFilter} onValueChange={setEntityFilter}>
-            <SelectTrigger aria-label="Filtrar por cuenta o tarjeta">
-              <SelectValue placeholder="Cuenta / Tarjeta" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Todas las cuentas/tarjetas</SelectItem>
-              {accounts.map((a) => (
-                <SelectItem key={a.id} value={`ACCOUNT:${a.id}`}>
-                  Cuenta: {a.name}
-                </SelectItem>
-              ))}
-              {cards.map((c) => (
-                <SelectItem key={c.id} value={`CARD:${c.id}`}>
-                  Tarjeta: {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-            <SelectTrigger aria-label="Filtrar por categoría">
-              <SelectValue placeholder="Categoría" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Todas las categorías</SelectItem>
-              {categories.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Select value={currencyFilter} onValueChange={setCurrencyFilter}>
-            <SelectTrigger aria-label="Filtrar por moneda">
-              <SelectValue placeholder="Moneda" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">HNL y USD</SelectItem>
-              <SelectItem value="HNL">Solo HNL (L)</SelectItem>
-              <SelectItem value="USD">Solo USD ($)</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Select value={originFilter} onValueChange={setOriginFilter}>
-            <SelectTrigger aria-label="Filtrar por origen">
-              <SelectValue placeholder="Origen" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Todos los orígenes</SelectItem>
-              <SelectItem value="MANUAL">Manual</SelectItem>
-              <SelectItem value="VOZ">Voz</SelectItem>
-              <SelectItem value="PROYECTADO_CONFIRMADO">Proyectado confirmado</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger aria-label="Filtrar por estado">
-              <SelectValue placeholder="Estado" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">Activos y anulados</SelectItem>
-              <SelectItem value="ACTIVO">Solo activos</SelectItem>
-              <SelectItem value="ANULADO">Solo anulados</SelectItem>
-            </SelectContent>
-          </Select>
-        </CardContent>
-      </Card>
+        {activeFilterCount > 0 && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={clearAllFilters}
+            className="gap-1 text-xs text-muted-foreground"
+          >
+            <X className="h-3.5 w-3.5" />
+            Limpiar
+          </Button>
+        )}
+      </div>
 
       {/* Mobile Compact Cards */}
       <div className="space-y-2.5 md:hidden">
@@ -586,35 +525,54 @@ export function TransactionsView({
                     )}
                   </div>
 
-                  {tx.status === "ACTIVO" && (
-                    <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1">
+                    {tx.receiptImage && (
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="h-8 px-2"
-                        onClick={() => {
-                          setCorrectTarget(tx);
-                          setCorrDate(tx.date);
-                          setCorrAmount(toDecimalString(tx.amountCents));
-                          setCorrDesc(tx.description);
-                          setCorrReason("");
-                        }}
+                        className="h-8 px-2 text-primary"
+                        aria-label="Ver foto de factura"
+                        onClick={() =>
+                          setViewingReceipt({
+                            description: tx.description,
+                            date: tx.date,
+                            image: tx.receiptImage!,
+                          })
+                        }
                       >
-                        <Pencil className="h-3.5 w-3.5" />
+                        <Receipt className="h-3.5 w-3.5" />
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-8 px-2 text-destructive"
-                        onClick={() => {
-                          setVoidTarget(tx);
-                          setVoidReason("");
-                        }}
-                      >
-                        <Ban className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  )}
+                    )}
+                    {tx.status === "ACTIVO" && (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-8 px-2"
+                          onClick={() => {
+                            setCorrectTarget(tx);
+                            setCorrDate(tx.date);
+                            setCorrAmount(toDecimalString(tx.amountCents));
+                            setCorrDesc(tx.description);
+                            setCorrReason("");
+                          }}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-8 px-2 text-destructive"
+                          onClick={() => {
+                            setVoidTarget(tx);
+                            setVoidReason("");
+                          }}
+                        >
+                          <Ban className="h-3.5 w-3.5" />
+                        </Button>
+                      </>
+                    )}
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -711,41 +669,60 @@ export function TransactionsView({
                     {fmtMoney(tx.amountCents, tx.currency)}
                   </TableCell>
                   <TableCell className="text-right whitespace-nowrap">
-                    {tx.status === "ACTIVO" ? (
-                      <div className="inline-flex items-center gap-1">
+                    <div className="inline-flex items-center gap-1">
+                      {tx.receiptImage && (
                         <Button
                           size="icon"
                           variant="ghost"
-                          className="h-8 w-8"
-                          aria-label="Corregir movimiento"
-                          onClick={() => {
-                            setCorrectTarget(tx);
-                            setCorrDate(tx.date);
-                            setCorrAmount(toDecimalString(tx.amountCents));
-                            setCorrDesc(tx.description);
-                            setCorrReason("");
-                          }}
+                          className="h-8 w-8 text-primary"
+                          aria-label="Ver foto de factura"
+                          onClick={() =>
+                            setViewingReceipt({
+                              description: tx.description,
+                              date: tx.date,
+                              image: tx.receiptImage!,
+                            })
+                          }
                         >
-                          <Pencil className="h-3.5 w-3.5" />
+                          <Receipt className="h-3.5 w-3.5" />
                         </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                          aria-label="Anular movimiento"
-                          onClick={() => {
-                            setVoidTarget(tx);
-                            setVoidReason("");
-                          }}
-                        >
-                          <Ban className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-                    ) : (
-                      <Badge variant="destructive" className="text-[10px]">
-                        Anulado
-                      </Badge>
-                    )}
+                      )}
+                      {tx.status === "ACTIVO" ? (
+                        <>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-8 w-8"
+                            aria-label="Corregir movimiento"
+                            onClick={() => {
+                              setCorrectTarget(tx);
+                              setCorrDate(tx.date);
+                              setCorrAmount(toDecimalString(tx.amountCents));
+                              setCorrDesc(tx.description);
+                              setCorrReason("");
+                            }}
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                            aria-label="Anular movimiento"
+                            onClick={() => {
+                              setVoidTarget(tx);
+                              setVoidReason("");
+                            }}
+                          >
+                            <Ban className="h-3.5 w-3.5" />
+                          </Button>
+                        </>
+                      ) : (
+                        <Badge variant="destructive" className="text-[10px]">
+                          Anulado
+                        </Badge>
+                      )}
+                    </div>
                   </TableCell>
                 </TableRow>
               ))
@@ -781,14 +758,175 @@ export function TransactionsView({
         </div>
       )}
 
-      {/* Manual Create Dialog (react-hook-form + Zod) */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+      {/* Filters Modal */}
+      <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Filtros</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="f-from" className="text-xs">Desde</Label>
+                <Input
+                  id="f-from"
+                  type="date"
+                  value={fromFilter}
+                  onChange={(e) => setFromFilter(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="f-to" className="text-xs">Hasta</Label>
+                <Input
+                  id="f-to"
+                  type="date"
+                  value={toFilter}
+                  onChange={(e) => setToFilter(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label className="text-xs">Tipo</Label>
+                <Select value={typeFilter} onValueChange={setTypeFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Tipo" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">Todos los tipos</SelectItem>
+                    <SelectItem value="GASTO">Gasto</SelectItem>
+                    <SelectItem value="INGRESO">Ingreso</SelectItem>
+                    <SelectItem value="PAGO_TARJETA">Pago de tarjeta</SelectItem>
+                    <SelectItem value="TRANSFERENCIA">Transferencia</SelectItem>
+                    <SelectItem value="AJUSTE">Ajuste</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs">Cuenta o tarjeta</Label>
+                <Select value={entityFilter} onValueChange={setEntityFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Cuenta / Tarjeta" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">Todas</SelectItem>
+                    {accounts.map((a) => (
+                      <SelectItem key={a.id} value={`ACCOUNT:${a.id}`}>
+                        Cuenta: {a.name}
+                      </SelectItem>
+                    ))}
+                    {cards.map((c) => (
+                      <SelectItem key={c.id} value={`CARD:${c.id}`}>
+                        Tarjeta: {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs">Categoría</Label>
+                <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Categoría" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">Todas</SelectItem>
+                    {categories.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs">Moneda</Label>
+                <Select value={currencyFilter} onValueChange={setCurrencyFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Moneda" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">HNL y USD</SelectItem>
+                    <SelectItem value="HNL">Solo HNL (L)</SelectItem>
+                    <SelectItem value="USD">Solo USD ($)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs">Origen</Label>
+                <Select value={originFilter} onValueChange={setOriginFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Origen" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">Todos</SelectItem>
+                    <SelectItem value="MANUAL">Manual</SelectItem>
+                    <SelectItem value="VOZ">Voz</SelectItem>
+                    <SelectItem value="PROYECTADO_CONFIRMADO">Proyectado confirmado</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs">Estado</Label>
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Estado" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">Activos y anulados</SelectItem>
+                    <SelectItem value="ACTIVO">Solo activos</SelectItem>
+                    <SelectItem value="ANULADO">Solo anulados</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" onClick={clearAllFilters}>
+              Limpiar filtros
+            </Button>
+            <Button type="button" onClick={() => setFiltersOpen(false)}>
+              Aplicar ({filtered.length})
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Receipt Photo Viewer Modal */}
+      <Dialog open={viewingReceipt !== null} onOpenChange={(o) => !o && setViewingReceipt(null)}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Registrar movimiento manual</DialogTitle>
-            <DialogDescription>
-              El monto se guarda en su moneda original con aritmética exacta en centavos.
-            </DialogDescription>
+            <DialogTitle>{viewingReceipt?.description ?? "Factura"}</DialogTitle>
+            {viewingReceipt && (
+              <DialogDescription>{fmtDate(viewingReceipt.date)}</DialogDescription>
+            )}
+          </DialogHeader>
+          {viewingReceipt && (
+            <div className="overflow-hidden rounded-xl border border-border bg-muted/30">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={viewingReceipt.image}
+                alt={`Factura: ${viewingReceipt.description}`}
+                className="max-h-[70vh] w-full object-contain"
+              />
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Manual Create Dialog (react-hook-form + Zod) */}
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent className="sm:max-w-lg max-h-[92vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Registrar movimiento</DialogTitle>
           </DialogHeader>
 
           <form onSubmit={form.handleSubmit(onSubmitManual)} className="space-y-4">
@@ -966,6 +1104,10 @@ export function TransactionsView({
               />
             </div>
 
+            {watchedType === "GASTO" && (
+              <ReceiptPhotoPicker value={receiptImage} onChange={setReceiptImage} />
+            )}
+
             {formErrors.length > 0 && (
               <Alert variant="destructive">
                 <AlertDescription>
@@ -995,10 +1137,6 @@ export function TransactionsView({
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Anular movimiento</DialogTitle>
-            <DialogDescription>
-              Los movimientos no se eliminan: al anularlo dejará de afectar saldos y reportes,
-              quedando registrado en la bitácora.
-            </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleVoid} className="space-y-4">
             <div className="space-y-1.5">

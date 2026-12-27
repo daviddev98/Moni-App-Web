@@ -27,6 +27,7 @@ export interface RegistrarGastoInput {
   readonly categoryId: string | null;
   readonly description: string;
   readonly appliedExchangeRateScaled?: number | null;
+  readonly receiptImage?: string | null;
   readonly origin?: TransactionOrigin;
   readonly originalTranscript?: string | null;
   readonly parserUsed?: string | null;
@@ -105,6 +106,7 @@ export async function registrarGasto(
     appliedExchangeRateScaled: appliedRate,
     categoryId: input.categoryId,
     description: input.description,
+    receiptImage: input.receiptImage ?? null,
     origin: input.origin ?? "MANUAL",
     originalTranscript: input.originalTranscript,
     parserUsed: input.parserUsed,
@@ -217,6 +219,7 @@ export interface RegistrarTransferenciaInput {
   readonly destinationAccountId: string;
   readonly description?: string;
   readonly appliedExchangeRateScaled?: number | null;
+  readonly receiptImage?: string | null;
   readonly origin?: TransactionOrigin;
   readonly originalTranscript?: string | null;
   readonly parserUsed?: string | null;

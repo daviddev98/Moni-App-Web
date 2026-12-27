@@ -4,6 +4,7 @@ import * as React from "react";
 import {
   Bell,
   DollarSign,
+  Download,
   Monitor,
   Moon,
   Palette,
@@ -106,7 +107,19 @@ export function SettingsView({
   const [catColor, setCatColor] = React.useState("#0ea5e9");
   const [catKeywords, setCatKeywords] = React.useState("");
 
+  // CSV export range
+  const [csvFrom, setCsvFrom] = React.useState("");
+  const [csvTo, setCsvTo] = React.useState("");
+
   const [saving, setSaving] = React.useState(false);
+
+  const csvHref = React.useMemo(() => {
+    const usp = new URLSearchParams();
+    if (csvFrom) usp.set("from", csvFrom);
+    if (csvTo) usp.set("to", csvTo);
+    const qs = usp.toString();
+    return qs ? `/api/export/csv?${qs}` : "/api/export/csv";
+  }, [csvFrom, csvTo]);
 
   React.useEffect(() => {
     setMounted(true);
@@ -398,6 +411,43 @@ export function SettingsView({
                   Guardar preferencias
                 </Button>
               </form>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Download className="h-5 w-5 text-primary" />
+                Exportar datos (CSV)
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                <div className="space-y-1.5 flex-1">
+                  <Label htmlFor="csv-from">Desde (opcional)</Label>
+                  <Input
+                    id="csv-from"
+                    type="date"
+                    value={csvFrom}
+                    onChange={(e) => setCsvFrom(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5 flex-1">
+                  <Label htmlFor="csv-to">Hasta (opcional)</Label>
+                  <Input
+                    id="csv-to"
+                    type="date"
+                    value={csvTo}
+                    onChange={(e) => setCsvTo(e.target.value)}
+                  />
+                </div>
+                <Button asChild className="gap-1.5">
+                  <a href={csvHref} download>
+                    <Download className="h-4 w-4" />
+                    Exportar CSV
+                  </a>
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

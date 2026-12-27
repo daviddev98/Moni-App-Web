@@ -51,6 +51,8 @@ export const createCreditCardSchema = z.object({
   reminderForPayment: z.boolean().default(true),
   creditLimitHnlCents: z.number().int().nonnegative().nullable().optional(),
   creditLimitUsdCents: z.number().int().nonnegative().nullable().optional(),
+  color: z.string().trim().min(1).max(30).default("#dc2626"),
+  cardStyle: cardStyleSchema.default("GLASS_DARK"),
   cardNetwork: cardNetworkSchema.nullable().optional(),
   bankLogo: bankLogoSchema,
   aliases: z.array(z.string().trim().min(1)).default([]),
@@ -84,6 +86,7 @@ export const createExpenseSchema = z.object({
   categoryId: z.string().min(1, "Selecciona una categoría."),
   description: z.string().trim().min(1, "La descripción es obligatoria.").max(180),
   appliedExchangeRateScaled: z.number().int().positive().nullable().optional(),
+  receiptImage: z.string().max(450_000).nullable().optional(),
 });
 
 export const createIncomeSchema = z.object({

@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight,
   BookOpen,
-  CreditCard as CardIcon,
   LayoutDashboard,
   Menu,
   Mic,
@@ -77,12 +76,11 @@ export function AppShell({
     { href: "/", label: "Dashboard", shortLabel: "Inicio", icon: LayoutDashboard },
     { href: "/posicion", label: "Hoja de posición", shortLabel: "Posición", icon: BookOpen },
     { href: "/movimientos", label: "Movimientos", shortLabel: "Movs", icon: ArrowLeftRight },
-    { href: "/cuentas", label: "Cuentas", shortLabel: "Cuentas", icon: Wallet },
     {
-      href: "/tarjetas",
-      label: "Tarjetas",
-      shortLabel: "Tarjetas",
-      icon: CardIcon,
+      href: "/cuentas",
+      label: "Cuentas y tarjetas",
+      shortLabel: "Cuentas",
+      icon: Wallet,
       badgeCount: urgentCount,
     },
     { href: "/proyeccion", label: "Proyección", shortLabel: "Proyección", icon: TrendingUp },
@@ -105,7 +103,7 @@ export function AppShell({
   const mobilePrimaryNav = [
     { href: "/", label: "Inicio", icon: LayoutDashboard },
     { href: "/movimientos", label: "Movs", icon: ArrowLeftRight },
-    { href: "/tarjetas", label: "Tarjetas", icon: CardIcon, badgeCount: urgentCount },
+    { href: "/cuentas", label: "Cuentas", icon: Wallet, badgeCount: urgentCount },
     { href: "/proyeccion", label: "Proyección", icon: TrendingUp },
   ];
 
@@ -155,7 +153,8 @@ export function AppShell({
             const Icon = item.icon;
             const active =
               pathname === item.href ||
-              (item.href !== "/" && pathname.startsWith(`${item.href}/`));
+              (item.href !== "/" && pathname.startsWith(`${item.href}/`)) ||
+              (item.href === "/cuentas" && pathname.startsWith("/tarjetas"));
             return (
               <Link
                 key={item.href}
@@ -262,7 +261,10 @@ export function AppShell({
         <div className="grid grid-cols-5 h-16 items-center px-1">
           {mobilePrimaryNav.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.href;
+            const active =
+              pathname === item.href ||
+              (item.href !== "/" && pathname.startsWith(`${item.href}/`)) ||
+              (item.href === "/cuentas" && pathname.startsWith("/tarjetas"));
             return (
               <Link
                 key={item.href}
@@ -307,10 +309,9 @@ export function AppShell({
               <div className="grid grid-cols-2 gap-2.5 pt-2">
                 {[
                   { href: "/posicion", label: "Hoja de posición", icon: BookOpen },
-                  { href: "/cuentas", label: "Cuentas líquidas", icon: Wallet },
-                  { href: "/tarjetas", label: "Tarjetas bimoneda", icon: CardIcon },
+                  { href: "/cuentas", label: "Cuentas y tarjetas", icon: Wallet },
                   { href: "/configuracion", label: "Configuración", icon: Settings },
-                  { href: "/auditoria", label: "Bitácora auditoría", icon: ShieldCheck },
+                  { href: "/auditoria", label: "Bitácora", icon: ShieldCheck },
                 ].map((item) => {
                   const Icon = item.icon;
                   return (

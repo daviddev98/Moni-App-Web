@@ -70,6 +70,7 @@ export interface Transaction {
   readonly plannedMovementId: string | null;
   readonly adjustmentDirection: AdjustmentDirection | null;
   readonly countAdjustmentInReports: boolean;
+  readonly receiptImage?: string | null;
 }
 
 export interface CreateTransactionInput {
@@ -96,6 +97,7 @@ export interface CreateTransactionInput {
   readonly plannedMovementId?: string | null;
   readonly adjustmentDirection?: AdjustmentDirection | null;
   readonly countAdjustmentInReports?: boolean;
+  readonly receiptImage?: string | null;
 }
 
 export function validateTransactionInput(
@@ -365,6 +367,7 @@ export function validateTransactionInput(
     plannedMovementId: input.plannedMovementId ?? null,
     adjustmentDirection: input.adjustmentDirection ?? null,
     countAdjustmentInReports: input.countAdjustmentInReports ?? false,
+    receiptImage: input.receiptImage ?? null,
   });
 }
 
