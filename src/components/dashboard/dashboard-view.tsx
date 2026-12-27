@@ -45,7 +45,6 @@ import {
 import type { PlannedMovement } from "@/domain/finance/projection";
 import { decimalStringToCents } from "@/domain/shared/money";
 import { cn, fmtDate, fmtMoney, toDecimalString } from "@/lib/utils";
-import { DashboardCharts } from "./dashboard-charts";
 
 interface DashboardViewProps {
   readonly data: DashboardData;
@@ -200,7 +199,24 @@ export function DashboardView({ data, accounts, cards }: DashboardViewProps) {
     }
   }
 
-  const { consolidation, aggregations, projection, cardReminders } = data;
+  const { consolidation, aggregations, cardReminders } = data;
+
+  const chartsHref = React.useMemo(() => {
+    const usp = new URLSearchParams();
+    if (data.period.mode === "MONTH" && data.period.year && data.period.month) {
+      usp.set("mode", "MONTH");
+      usp.set("year", String(data.period.year));
+      usp.set("month", String(data.period.month));
+    } else {
+      usp.set("mode", "RANGE");
+      usp.set("from", data.period.from);
+      usp.set("to", data.period.to);
+    }
+    if (data.projection.targetDate) {
+      usp.set("targetDate", data.projection.targetDate);
+    }
+    return `/graficos?${usp.toString()}`;
+  }, [data.period, data.projection.targetDate]);
 
   return (
     <div className="dashboard-theme space-y-5">
@@ -246,59 +262,65 @@ export function DashboardView({ data, accounts, cards }: DashboardViewProps) {
         </div>
       </div>
 
-      {/* Period Flow KPIs (Ingresos & Gastos side-by-side on mobile) */}
+      {/* Period Flow KPIs (clickable to open /graficos; Ingresos & Gastos side-by-side on mobile) */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {/* Ingresos del período */}
-        <Card>
-          <CardHeader className="p-3.5 pb-1 sm:p-6 sm:pb-1 flex flex-row items-center justify-between space-y-0">
-            <CardDescription className="text-[11px] sm:text-xs font-medium uppercase tracking-wide">
-              Ingresos
-            </CardDescription>
-            <ArrowUpRight className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-          </CardHeader>
-          <CardContent className="p-3.5 pt-1 sm:p-6 sm:pt-0">
-            <p className="text-lg sm:text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
-              {fmtMoney(aggregations.totals.totalIncomeHnlCents, "HNL")}
-            </p>
-          </CardContent>
-        </Card>
+        <Link href={chartsHref} className="block group focus-visible:outline-none">
+          <Card className="h-full transition-all duration-150 group-hover:border-primary/50 group-hover:shadow-md group-active:scale-[0.99]">
+            <CardHeader className="p-3.5 pb-1 sm:p-6 sm:pb-1 flex flex-row items-center justify-between space-y-0">
+              <CardDescription className="text-[11px] sm:text-xs font-medium uppercase tracking-wide">
+                Ingresos
+              </CardDescription>
+              <ArrowUpRight className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            </CardHeader>
+            <CardContent className="p-3.5 pt-1 sm:p-6 sm:pt-0">
+              <p className="text-lg sm:text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                {fmtMoney(aggregations.totals.totalIncomeHnlCents, "HNL")}
+              </p>
+            </CardContent>
+          </Card>
+        </Link>
 
         {/* Gastos del período */}
-        <Card>
-          <CardHeader className="p-3.5 pb-1 sm:p-6 sm:pb-1 flex flex-row items-center justify-between space-y-0">
-            <CardDescription className="text-[11px] sm:text-xs font-medium uppercase tracking-wide">
-              Gastos
-            </CardDescription>
-            <ArrowDownRight className="h-4 w-4 shrink-0 text-destructive" />
-          </CardHeader>
-          <CardContent className="p-3.5 pt-1 sm:p-6 sm:pt-0">
-            <p className="text-lg sm:text-xl font-bold tabular-nums text-destructive">
-              {fmtMoney(aggregations.totals.totalExpenseHnlCents, "HNL")}
-            </p>
-          </CardContent>
-        </Card>
+        <Link href={chartsHref} className="block group focus-visible:outline-none">
+          <Card className="h-full transition-all duration-150 group-hover:border-primary/50 group-hover:shadow-md group-active:scale-[0.99]">
+            <CardHeader className="p-3.5 pb-1 sm:p-6 sm:pb-1 flex flex-row items-center justify-between space-y-0">
+              <CardDescription className="text-[11px] sm:text-xs font-medium uppercase tracking-wide">
+                Gastos
+              </CardDescription>
+              <ArrowDownRight className="h-4 w-4 shrink-0 text-destructive" />
+            </CardHeader>
+            <CardContent className="p-3.5 pt-1 sm:p-6 sm:pt-0">
+              <p className="text-lg sm:text-xl font-bold tabular-nums text-destructive">
+                {fmtMoney(aggregations.totals.totalExpenseHnlCents, "HNL")}
+              </p>
+            </CardContent>
+          </Card>
+        </Link>
 
         {/* Flujo neto del período */}
-        <Card className="col-span-2 sm:col-span-1">
-          <CardHeader className="p-3.5 pb-1 sm:p-6 sm:pb-1 flex flex-row items-center justify-between space-y-0">
-            <CardDescription className="text-[11px] sm:text-xs font-medium uppercase tracking-wide">
-              Flujo neto del período
-            </CardDescription>
-            <Landmark className="h-4 w-4 shrink-0 text-primary" />
-          </CardHeader>
-          <CardContent className="p-3.5 pt-1 sm:p-6 sm:pt-0">
-            <p
-              className={cn(
-                "text-lg sm:text-xl font-bold tabular-nums",
-                aggregations.totals.netCashFlowHnlCents < 0
-                  ? "text-destructive"
-                  : "text-emerald-600 dark:text-emerald-400"
-              )}
-            >
-              {fmtMoney(aggregations.totals.netCashFlowHnlCents, "HNL", { showSign: true })}
-            </p>
-          </CardContent>
-        </Card>
+        <Link href={chartsHref} className="col-span-2 sm:col-span-1 block group focus-visible:outline-none">
+          <Card className="h-full transition-all duration-150 group-hover:border-primary/50 group-hover:shadow-md group-active:scale-[0.99]">
+            <CardHeader className="p-3.5 pb-1 sm:p-6 sm:pb-1 flex flex-row items-center justify-between space-y-0">
+              <CardDescription className="text-[11px] sm:text-xs font-medium uppercase tracking-wide">
+                Flujo neto del período
+              </CardDescription>
+              <Landmark className="h-4 w-4 shrink-0 text-primary" />
+            </CardHeader>
+            <CardContent className="p-3.5 pt-1 sm:p-6 sm:pt-0">
+              <p
+                className={cn(
+                  "text-lg sm:text-xl font-bold tabular-nums",
+                  aggregations.totals.netCashFlowHnlCents < 0
+                    ? "text-destructive"
+                    : "text-emerald-600 dark:text-emerald-400"
+                )}
+              >
+                {fmtMoney(aggregations.totals.netCashFlowHnlCents, "HNL", { showSign: true })}
+              </p>
+            </CardContent>
+          </Card>
+        </Link>
       </div>
 
       {/* Dashboard Filters Modal */}
@@ -433,16 +455,6 @@ export function DashboardView({ data, accounts, cards }: DashboardViewProps) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      {/* 4 Responsive Charts */}
-      <DashboardCharts
-        incomeVsExpense={aggregations.incomeVsExpenseSeries}
-        expensesByCategory={aggregations.expensesByCategory}
-        cardDebtEvolution={aggregations.cardDebtEvolution}
-        cards={cards}
-        projection={projection}
-        granularity={data.period.granularity}
-      />
 
       {/* Bottom Widgets: Upcoming Card Payments/Statements + Planned Movements */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

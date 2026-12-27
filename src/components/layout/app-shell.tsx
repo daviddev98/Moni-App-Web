@@ -153,6 +153,7 @@ export function AppShell({
             const Icon = item.icon;
             const active =
               pathname === item.href ||
+              (item.href === "/" && pathname.startsWith("/graficos")) ||
               (item.href !== "/" && pathname.startsWith(`${item.href}/`)) ||
               (item.href === "/cuentas" && pathname.startsWith("/tarjetas"));
             return (
@@ -263,6 +264,7 @@ export function AppShell({
             const Icon = item.icon;
             const active =
               pathname === item.href ||
+              (item.href === "/" && pathname.startsWith("/graficos")) ||
               (item.href !== "/" && pathname.startsWith(`${item.href}/`)) ||
               (item.href === "/cuentas" && pathname.startsWith("/tarjetas"));
             return (
